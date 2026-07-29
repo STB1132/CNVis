@@ -1,0 +1,11 @@
+import { X, MapPin, FileText } from 'lucide-react';
+import { formatPosition } from '@/lib/cnv';
+
+export default function VariantDetails({ variant, onClose }) {
+  if (!variant) return <div className="flex min-h-48 flex-col items-center justify-center rounded-xl border border-dashed bg-muted/30 p-6 text-center"><MapPin className="mb-3 text-muted-foreground" /><p className="font-medium">Select a variant</p><p className="mt-1 text-sm text-muted-foreground">Click any colored marker to see its annotations.</p></div>;
+  return <div className="rounded-xl border bg-card p-5">
+    <div className="flex items-start justify-between gap-3"><div><span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${variant.type==='deletion'?'bg-chart-1/15 text-chart-1':variant.type==='duplication'?'bg-chart-2/15 text-chart-2':'bg-chart-3/15 text-chart-3'}`}>{variant.type}</span><h3 className="mt-3 font-heading text-lg font-semibold">{variant.label}</h3></div><button aria-label="Close details" onClick={onClose} className="rounded-lg p-2 text-muted-foreground hover:bg-muted"><X size={17}/></button></div>
+    <dl className="mt-4 grid grid-cols-2 gap-3 text-sm"><div><dt className="text-muted-foreground">Chromosome</dt><dd className="font-medium">chr{variant.chromosome}</dd></div><div><dt className="text-muted-foreground">Length</dt><dd className="font-medium">{formatPosition(variant.end-variant.start+1)} bp</dd></div><div className="col-span-2"><dt className="text-muted-foreground">Coordinates</dt><dd className="font-mono text-xs font-medium">{formatPosition(variant.start)} – {formatPosition(variant.end)}</dd></div></dl>
+    <div className="mt-5 border-t pt-4"><h4 className="flex items-center gap-2 text-sm font-semibold"><FileText size={15}/>Annotations</h4><div className="mt-3 space-y-2">{Object.entries(variant.annotations||{}).length ? Object.entries(variant.annotations).map(([key,value])=><div key={key} className="grid grid-cols-[90px_1fr] gap-2 text-xs"><span className="text-muted-foreground">{key}</span><span className="break-all font-medium">{String(value)}</span></div>) : <p className="text-sm text-muted-foreground">No annotations supplied.</p>}</div><p className="mt-4 text-xs text-muted-foreground">Source: {variant.source}</p></div>
+  </div>;
+}
