@@ -67,8 +67,7 @@ export default function Home() {
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.4 }}><AppHeader /></motion.div>
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-10">
         <Hero />
-        <div className={`grid items-start gap-5 ${inputOpen ? 'lg:grid-cols-[300px_1fr]' : 'lg:grid-cols-[2.5rem_1fr]'}`}>
-          <motion.div custom={0} variants={panel} initial="hidden" animate="show"><InputPanel genome={genome} setGenome={setGenome} onAdd={addVariants} open={inputOpen} onToggle={() => setInputOpen(o => !o)} /></motion.div>
+        <div className={`grid items-start gap-5 ${inputOpen ? 'lg:grid-cols-[1fr_300px]' : 'lg:grid-cols-[1fr_2.5rem]'}`}>
           <div className="space-y-5">
             <motion.div custom={1} variants={panel} initial="hidden" animate="show" className="flex min-h-9 flex-wrap items-center justify-between gap-3">
               <div role="tablist" aria-label="View" className="inline-flex rounded-lg bg-muted p-1 text-sm">
@@ -84,6 +83,7 @@ export default function Home() {
             </motion.div>
             <motion.div custom={3} variants={panel} initial="hidden" animate="show"><VariantDetails variant={selected} onClose={() => setSelected(null)} /></motion.div>
           </div>
+          <motion.div custom={0} variants={panel} initial="hidden" animate="show"><InputPanel genome={genome} setGenome={setGenome} onAdd={addVariants} open={inputOpen} onToggle={() => setInputOpen(o => !o)} /></motion.div>
         </div>
       </main>
     </div>
