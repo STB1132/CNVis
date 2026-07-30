@@ -1,5 +1,5 @@
 import { useRef, useState, useEffect } from 'react';
-import { Plus, Minus, Maximize2, ChevronLeft, ChevronRight, CornerDownLeft, Loader2 } from 'lucide-react';
+import { Plus, Minus, Maximize2, ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
 import { GENOMES, formatPosition, parsePosition } from '@/lib/cnv';
 import { OFFICIAL_TRACKS, fetchOfficial, officialNeedsZoom } from '@/lib/officialTracks';
 import TrackSidebar from '@/components/cnv/TrackSidebar';
@@ -118,22 +118,29 @@ export default function ChromosomeBrowser({ genome, variants, selected, onSelect
   return (
     <div className="rounded-2xl border bg-card p-4 shadow-sm sm:p-6">
       {/* position + nav bar */}
-      <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
-        <select aria-label="Chromosome" value={chr} onChange={e => { setChr(e.target.value); setWin({ start: 0, end: sizes[CHRS.indexOf(e.target.value)] }); }} className="rounded-lg border bg-background px-2.5 py-1.5 text-sm">
-          {CHRS.map(c => <option key={c} value={c}>chr{c}</option>)}
-        </select>
-        <span className="font-mono text-xs text-muted-foreground sm:text-sm">chr{chr}:{formatPosition(win.start)}-{formatPosition(win.end)} <span className="text-foreground/70">{formatPosition(span)} bp</span></span>
-        <form onSubmit={jump} className="flex items-center gap-1">
-          <input value={posInput} onChange={e => setPosInput(e.target.value)} placeholder="chr7:155799529-155812871" className="w-48 rounded-md border bg-background px-2 py-1 font-mono text-xs" />
-          <button type="submit" aria-label="Go" className="rounded-md border px-2 py-1 text-muted-foreground hover:bg-muted"><CornerDownLeft size={13} /></button>
-        </form>
-        {posErr && <span className="text-[11px] text-destructive">{posErr}</span>}
-        <div className="ml-auto flex items-center rounded-lg border">
-          <button aria-label="Move left" onClick={() => move(-1)} className="rounded-l-lg px-2.5 py-1.5 text-muted-foreground hover:bg-muted"><ChevronLeft size={15} /></button>
-          <button aria-label="Move right" onClick={() => move(1)} className="border-x px-2.5 py-1.5 text-muted-foreground hover:bg-muted"><ChevronRight size={15} /></button>
-          <button aria-label="Zoom in" onClick={() => zoom(0.5)} className="border-r px-2.5 py-1.5 text-muted-foreground hover:bg-muted"><Minus size={15} /></button>
-          <button aria-label="Zoom out" onClick={() => zoom(2)} className="px-2.5 py-1.5 text-muted-foreground hover:bg-muted"><Plus size={15} /></button>
-          <button aria-label="Reset" onClick={reset} className="rounded-r-lg px-2.5 py-1.5 text-muted-foreground hover:bg-muted"><Maximize2 size={14} /></button>
+      <div className="mb-3 space-y-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <form onSubmit={jump} className="flex items-center gap-1.5">
+            <label htmlFor="goto" className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Go to</label>
+            <input id="goto" value={posInput} onChange={e => setPosInput(e.target.value)} placeholder="chr7:155799529-155812871" className="w-52 rounded-md border bg-background px-2.5 py-1.5 font-mono text-xs" />
+            <button type="submit" className="rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground transition hover:opacity-90">Go</button>
+          </form>
+          <span className="text-[11px] text-muted-foreground">or view whole</span>
+          <select aria-label="Chromosome" value={chr} onChange={e => { setChr(e.target.value); setWin({ start: 0, end: sizes[CHRS.indexOf(e.target.value)] }); }} className="rounded-md border bg-background px-2 py-1.5 font-mono text-xs" title="Show a whole chromosome">
+            {CHRS.map(c => <option key={c} value={c}>chr{c}</option>)}
+          </select>
+          {posErr && <span className="text-[11px] text-destructive">{posErr}</span>}
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="rounded-md bg-muted px-2.5 py-1 font-mono text-[11px] text-foreground/80" title="Current view">chr{chr}:{formatPosition(win.start)}-{formatPosition(win.end)} <span className="text-muted-foreground">· {formatPosition(span)} bp</span></span>
+          <div className="flex items-center gap-0.5 rounded-lg border p-0.5" role="group" aria-label="Pan and zoom">
+            <button onClick={() => move(-1)} title="Pan left" className="rounded-md px-2.5 py-1 text-muted-foreground hover:bg-muted"><ChevronLeft size={15} /></button>
+            <button onClick={() => zoom(0.5)} title="Zoom in" className="rounded-md px-2.5 py-1 text-muted-foreground hover:bg-muted"><Minus size={15} /></button>
+            <button onClick={() => zoom(2)} title="Zoom out" className="rounded-md px-2.5 py-1 text-muted-foreground hover:bg-muted"><Plus size={15} /></button>
+            <button onClick={() => move(1)} title="Pan right" className="rounded-md px-2.5 py-1 text-muted-foreground hover:bg-muted"><ChevronRight size={15} /></button>
+            <span className="mx-0.5 h-4 w-px bg-border" />
+            <button onClick={reset} title="Show whole chromosome" className="rounded-md px-2.5 py-1 text-muted-foreground hover:bg-muted"><Maximize2 size={14} /></button>
+          </div>
         </div>
       </div>
 
