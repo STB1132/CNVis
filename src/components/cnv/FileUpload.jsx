@@ -13,12 +13,12 @@ export default function FileUpload({ onAdd }) {
     catch (error) { setMessage(error.message); }
     finally { setLoading(false); if (inputRef.current) inputRef.current.value = ''; }
   };
-  return <div className="space-y-3">
-    <button type="button" onClick={() => inputRef.current?.click()} className="group flex min-h-40 w-full flex-col items-center justify-center rounded-xl border-2 border-dashed border-border bg-muted/40 px-5 text-center transition hover:border-primary/50 hover:bg-accent">
-      {loading ? <Loader2 className="mb-3 animate-spin text-primary" /> : <FileUp className="mb-3 text-primary transition group-hover:-translate-y-1" />}
-      <span className="font-medium">Choose a CNV file</span><span className="mt-1 text-sm text-muted-foreground">VCF, BED, or TXT</span>
+  return <div className="space-y-2.5">
+    <button type="button" onClick={() => inputRef.current?.click()} className="group flex min-h-32 w-full flex-col items-center justify-center rounded-xl border-2 border-dashed border-border bg-muted/40 px-3 text-center transition hover:border-primary/50 hover:bg-accent">
+      {loading ? <Loader2 className="mb-2 animate-spin text-primary" size={22} /> : <FileUp className="mb-2 text-primary transition group-hover:-translate-y-1" size={22} />}
+      <span className="text-sm font-medium">Choose a CNV file</span><span className="mt-0.5 text-xs text-muted-foreground">VCF, BED, or TXT</span>
     </button>
     <input ref={inputRef} className="hidden" type="file" accept=".vcf,.bed,.txt" onChange={e => handleFile(e.target.files?.[0])} />
-    {message && <p role="status" className="rounded-lg bg-muted px-3 py-2 text-xs text-muted-foreground">{message}</p>}
+    {message && <p role="status" className="rounded-lg bg-muted px-3 py-1.5 text-xs text-muted-foreground">{message}</p>}
   </div>;
 }
