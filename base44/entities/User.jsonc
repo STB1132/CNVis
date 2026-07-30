@@ -7,6 +7,10 @@
         "admin",
         "user"
       ]
+    },
+    "handle": {
+      "type": "string",
+      "description": "A unique docker-style handle for the user's personal space"
     }
   },
   "required": [

@@ -1,6 +1,8 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { Trash2 } from 'lucide-react';
+import { Trash2, Loader2 } from 'lucide-react';
+import { base44 } from '@/api/base44Client';
+import { generateHandle } from '@/lib/handle';
 import AppHeader from '@/components/cnv/AppHeader';
 import Hero from '@/components/cnv/Hero';
 import InputPanel from '@/components/cnv/InputPanel';
@@ -11,16 +13,53 @@ import VariantDetails from '@/components/cnv/VariantDetails';
 const panel = { hidden: { opacity: 0, y: 28 }, show: i => ({ opacity: 1, y: 0, transition: { duration: 0.65, ease: [0.22, 1, 0.36, 1], delay: 0.5 + i * 0.12 } }) };
 const TRACK_COLORS = ['bg-chart-2', 'bg-chart-4', 'bg-chart-5', 'bg-chart-3', 'bg-chart-1'];
 
+const parseAnn = s => { try { return JSON.parse(s || '{}'); } catch { return {}; } };
+const toRecord = v => ({ chromosome: v.chromosome, start: v.start, end: v.end, type: v.type, label: v.label || '', source: v.source || '', genome: v.genome || 'GRCh38', annotations: JSON.stringify(v.annotations || {}) });
+const toVariant = r => ({ id: r.id, chromosome: r.chromosome, start: r.start, end: r.end, type: r.type, label: r.label, source: r.source, genome: r.genome || 'GRCh38', annotations: parseAnn(r.annotations) });
+const toTrackRecord = t => ({ name: t.name, color: t.color, items: t.items });
+const toTrack = r => ({ id: r.id, name: r.name, color: r.color || 'bg-chart-2', items: r.items || [] });
+
 export default function Home() {
   const [genome, setGenome] = useState('GRCh38');
   const [variants, setVariants] = useState([]);
   const [selected, setSelected] = useState(null);
   const [view, setView] = useState('genome');
   const [tracks, setTracks] = useState([]);
-  const addVariants = rows => { setVariants(current => [...current, ...rows]); setSelected(rows[0]); };
-  const clear = () => { setVariants([]); setSelected(null); };
-  const addTrack = (name, items) => setTracks(t => [...t, { id: `track-${Date.now()}`, name, color: TRACK_COLORS[t.length % TRACK_COLORS.length], items }]);
-  const removeTrack = id => setTracks(t => t.filter(x => x.id !== id));
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const me = await base44.auth.me();
+        if (!me?.handle) {
+          try { await base44.auth.updateMe({ handle: generateHandle() }); } catch {}
+        }
+        const [vRecs, tRecs] = await Promise.all([base44.entities.Variant.list('-created_date'), base44.entities.Track.list('-created_date')]);
+        setVariants(vRecs.map(toVariant));
+        setTracks(tRecs.map(toTrack));
+      } catch {}
+      setLoading(false);
+    })();
+  }, []);
+
+  const viewVariants = variants.filter(v => (v.genome || 'GRCh38') === genome);
+
+  const addVariants = async rows => {
+    const withGenome = rows.map(r => ({ ...r, genome }));
+    const recs = await base44.entities.Variant.bulkCreate(withGenome.map(toRecord));
+    setVariants(cur => [...cur, ...recs.map(toVariant)]);
+    setSelected(recs.length ? toVariant(recs[0]) : null);
+  };
+  const clear = async () => { await base44.entities.Variant.deleteMany({}); setVariants([]); setSelected(null); };
+  const addTrack = async (name, items) => {
+    const rec = await base44.entities.Track.create(toTrackRecord({ name, color: TRACK_COLORS[tracks.length % TRACK_COLORS.length], items }));
+    setTracks(t => [...t, toTrack(rec)]);
+  };
+  const removeTrack = async id => { await base44.entities.Track.delete(id); setTracks(t => t.filter(x => x.id !== id)); };
+
+  if (loading) {
+    return <div className="flex min-h-screen items-center justify-center"><div className="flex flex-col items-center gap-3 text-muted-foreground"><Loader2 className="h-7 w-7 animate-spin text-primary" /><p className="text-sm">Loading your personal space…</p></div></div>;
+  }
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -39,8 +78,8 @@ export default function Home() {
             </motion.div>
             <motion.div custom={2} variants={panel} initial="hidden" animate="show">
               {view === 'genome'
-                ? <GenomeOverview genome={genome} variants={variants} selected={selected} onSelect={setSelected} />
-                : <ChromosomeBrowser genome={genome} variants={variants} selected={selected} onSelect={setSelected} tracks={tracks} onCreate={addTrack} onRemove={removeTrack} />}
+                ? <GenomeOverview genome={genome} variants={viewVariants} selected={selected} onSelect={setSelected} />
+                : <ChromosomeBrowser genome={genome} variants={viewVariants} selected={selected} onSelect={setSelected} tracks={tracks} onCreate={addTrack} onRemove={removeTrack} />}
             </motion.div>
             <motion.div custom={3} variants={panel} initial="hidden" animate="show"><VariantDetails variant={selected} onClose={() => setSelected(null)} /></motion.div>
           </div>

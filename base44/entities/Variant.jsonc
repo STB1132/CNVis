@@ -1,0 +1,63 @@
+{
+  "name": "Variant",
+  "type": "object",
+  "properties": {
+    "chromosome": {
+      "type": "string"
+    },
+    "start": {
+      "type": "integer"
+    },
+    "end": {
+      "type": "integer"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "deletion",
+        "duplication",
+        "cnv"
+      ],
+      "default": "cnv"
+    },
+    "label": {
+      "type": "string",
+      "default": ""
+    },
+    "source": {
+      "type": "string",
+      "default": ""
+    },
+    "genome": {
+      "type": "string",
+      "enum": [
+        "GRCh38",
+        "GRCh37"
+      ],
+      "default": "GRCh38"
+    },
+    "annotations": {
+      "type": "string",
+      "default": "{}"
+    }
+  },
+  "required": [
+    "chromosome",
+    "start",
+    "end"
+  ],
+  "rls": {
+    "read": {
+      "created_by_id": "{{user.id}}"
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "created_by_id": "{{user.id}}"
+    },
+    "delete": {
+      "created_by_id": "{{user.id}}"
+    }
+  }
+}
