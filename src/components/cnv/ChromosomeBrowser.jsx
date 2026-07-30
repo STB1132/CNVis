@@ -1,11 +1,12 @@
 import { useRef, useState, useEffect } from 'react';
 import { Plus, Minus, Maximize2 } from 'lucide-react';
 import { GENOMES, formatPosition } from '@/lib/cnv';
+import TrackManager from '@/components/cnv/TrackManager';
 
 const CHRS = [...Array(22)].map((_, i) => String(i + 1)).concat('X', 'Y');
 const typeColor = t => t === 'deletion' ? 'bg-chart-1' : t === 'duplication' ? 'bg-chart-2' : 'bg-chart-4';
 
-export default function ChromosomeBrowser({ genome, variants, selected, onSelect }) {
+export default function ChromosomeBrowser({ genome, variants, selected, onSelect, tracks, onAddTrack, onRemoveTrack }) {
   const sizes = GENOMES[genome];
   const [chr, setChr] = useState(() => variants[0]?.chromosome || '1');
   const L = sizes[CHRS.indexOf(chr)];
@@ -97,6 +98,29 @@ export default function ChromosomeBrowser({ genome, variants, selected, onSelect
         ))}
         {!inView.length && <p className="absolute inset-0 flex items-center justify-center text-xs text-muted-foreground">No variants in this region</p>}
       </div>
+
+      {/* annotation tracks */}
+      {tracks.map(track => {
+        const items = track.items.filter(it => it.chromosome === chr && it.end >= win.start && it.start <= win.end);
+        return (
+          <div key={track.id} className="mt-3">
+            <div className="mb-1 flex items-center gap-2 text-xs font-medium"><span className={`h-2.5 w-2.5 rounded-full ${track.color}`} />{track.name}</div>
+            <div className="relative h-8 overflow-hidden rounded-lg border bg-muted/20">
+              {items.map(it => {
+                const left = pct(Math.max(it.start, win.start)); const width = Math.max(pct(Math.min(it.end, win.end)) - left, 0.5);
+                return (
+                  <span key={it.id} title={`${it.label} · ${formatPosition(it.start)}–${formatPosition(it.end)}`} className={`absolute top-1 bottom-1 min-w-[3px] rounded-sm ${track.color}`} style={{ left: `${left}%`, width: `${width}%` }}>
+                    {width > 6 && <span className="absolute left-1 top-0.5 max-w-full truncate text-[10px] font-medium text-foreground/90">{it.label}</span>}
+                  </span>
+                );
+              })}
+              {!items.length && <p className="absolute inset-0 flex items-center justify-center text-[11px] text-muted-foreground">No features in this region</p>}
+            </div>
+          </div>
+        );
+      })}
+
+      <TrackManager tracks={tracks} onAddTrack={onAddTrack} onRemoveTrack={onRemoveTrack} />
     </div>
   );
 }

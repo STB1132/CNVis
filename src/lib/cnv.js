@@ -50,4 +50,24 @@ export function parseCompactInput(text) {
   return rows;
 }
 
+export function parseTrackInput(text) {
+  const lines = String(text).split(/\n|;/).map(s => s.trim()).filter(Boolean);
+  if (!lines.length) throw new Error('Enter at least one feature, e.g. chr7:55000000-55800000,EGFR');
+  const items = [];
+  lines.forEach((line, idx) => {
+    const colon = line.indexOf(':');
+    if (colon < 0) throw new Error(`Line ${idx+1}: use chr:start-end,label`);
+    const chr = cleanChr(line.slice(0, colon));
+    const rest = line.slice(colon+1).split(',').map(s => s.trim());
+    const range = rest.shift() || '';
+    const label = rest.join(' ').trim();
+    const [startStr, endStr] = range.split('-');
+    const start = Number(startStr); const end = Number(endStr);
+    if (!/^(?:[1-9]|1\d|2[0-2]|X|Y)$/.test(chr)) throw new Error(`Line ${idx+1}: invalid chromosome "${line.slice(0, colon)}"`);
+    if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) throw new Error(`Line ${idx+1}: invalid range "${range}"`);
+    items.push({ id: `feat-${Date.now()}-${idx}`, chromosome: chr, start, end, label: label || `${chr}:${start}-${end}` });
+  });
+  return items;
+}
+
 export const formatPosition = (value) => new Intl.NumberFormat('en-US').format(value);
