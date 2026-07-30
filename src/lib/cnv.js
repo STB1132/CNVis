@@ -70,4 +70,14 @@ export function parseTrackInput(text) {
   return items;
 }
 
+export function parsePosition(spec) {
+  const m = String(spec).match(/^\s*chr?([0-9]{1,2}|X|Y)\s*:\s*([\d,]+)\s*-\s*([\d,]+)\s*$/i);
+  if (!m) throw new Error('Use chr:start-end, e.g. chr7:155799529-155812871');
+  const chr = cleanChr(m[1]);
+  const start = Number(m[2].replace(/,/g, '')); const end = Number(m[3].replace(/,/g, ''));
+  if (!/^(?:[1-9]|1\d|2[0-2]|X|Y)$/.test(chr)) throw new Error('Invalid chromosome');
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) throw new Error('Invalid range');
+  return { chromosome: chr, start, end };
+}
+
 export const formatPosition = (value) => new Intl.NumberFormat('en-US').format(value);

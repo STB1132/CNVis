@@ -33,14 +33,14 @@ export default function Home() {
             <motion.div custom={1} variants={panel} initial="hidden" animate="show" className="flex min-h-9 flex-wrap items-center justify-between gap-3">
               <div role="tablist" aria-label="View" className="inline-flex rounded-lg bg-muted p-1 text-sm">
                 <button role="tab" aria-selected={view === 'genome'} onClick={() => setView('genome')} className={`rounded-md px-3 py-1.5 font-medium transition ${view === 'genome' ? 'bg-card shadow-sm' : 'text-muted-foreground'}`}>Whole genome</button>
-                <button role="tab" aria-selected={view === 'chromosome'} onClick={() => setView('chromosome')} className={`rounded-md px-3 py-1.5 font-medium transition ${view === 'chromosome' ? 'bg-card shadow-sm' : 'text-muted-foreground'}`}>Chromosome</button>
+                <button role="tab" aria-selected={view === 'chromosome'} onClick={() => setView('chromosome')} className={`rounded-md px-3 py-1.5 font-medium transition ${view === 'chromosome' ? 'bg-card shadow-sm' : 'text-muted-foreground'}`}>Chromosome browser</button>
               </div>
               {variants.length > 0 && <button onClick={clear} className="flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground"><Trash2 size={14} />Clear all</button>}
             </motion.div>
             <motion.div custom={2} variants={panel} initial="hidden" animate="show">
               {view === 'genome'
                 ? <GenomeOverview genome={genome} variants={variants} selected={selected} onSelect={setSelected} />
-                : <ChromosomeBrowser genome={genome} variants={variants} selected={selected} onSelect={setSelected} tracks={tracks} onAddTrack={addTrack} onRemoveTrack={removeTrack} />}
+                : <ChromosomeBrowser genome={genome} variants={variants} selected={selected} onSelect={setSelected} tracks={tracks} onCreate={addTrack} onRemove={removeTrack} />}
             </motion.div>
             <motion.div custom={3} variants={panel} initial="hidden" animate="show"><VariantDetails variant={selected} onClose={() => setSelected(null)} /></motion.div>
           </div>
