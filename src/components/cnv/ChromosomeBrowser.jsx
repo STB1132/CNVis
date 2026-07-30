@@ -2,17 +2,15 @@ import { useRef, useState, useEffect } from 'react';
 import { Plus, Minus, Maximize2, ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
 import { GENOMES, formatPosition, parsePosition } from '@/lib/cnv';
 import { OFFICIAL_TRACKS, fetchOfficial, officialNeedsZoom } from '@/lib/officialTracks';
-import TrackSidebar from '@/components/cnv/TrackSidebar';
 
 const CHRS = [...Array(22)].map((_, i) => String(i + 1)).concat('X', 'Y');
 const typeColor = t => t === 'deletion' ? 'bg-chart-1' : t === 'duplication' ? 'bg-chart-2' : 'bg-chart-4';
 
-export default function ChromosomeBrowser({ genome, variants, selected, onSelect, tracks, onCreate, onRemove }) {
+export default function ChromosomeBrowser({ genome, variants, selected, onSelect, tracks, hidden = new Set(OFFICIAL_TRACKS.map(t => t.id)) }) {
   const sizes = GENOMES[genome];
   const [chr, setChr] = useState(() => variants[0]?.chromosome || '1');
   const L = sizes[CHRS.indexOf(chr)];
   const [win, setWin] = useState({ start: 0, end: L });
-  const [hidden, setHidden] = useState(() => new Set(OFFICIAL_TRACKS.map(t => t.id)));
   const [official, setOfficial] = useState({});
   const [posInput, setPosInput] = useState('');
   const [posErr, setPosErr] = useState('');
@@ -54,7 +52,6 @@ export default function ChromosomeBrowser({ genome, variants, selected, onSelect
     ...OFFICIAL_TRACKS,
   ];
   const visibleTracks = allTracks.filter(t => !hidden.has(t.id));
-  const toggle = id => setHidden(s => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
 
   const span = spanW || 1;
   const centerAtFraction = frac => { let c = win.start + frac * span; let s = c - span / 2; if (s < 0) s = 0; if (s + span > L) s = L - span; setWin(clampWin({ start: s, end: s + span })); };
@@ -152,29 +149,26 @@ export default function ChromosomeBrowser({ genome, variants, selected, onSelect
         <span className="absolute inset-y-0 border-2 border-foreground/70 rounded-md bg-foreground/5" style={{ left: `${(win.start / L) * 100}%`, width: `${(win.end - win.start) / L * 100}%` }} />
       </div>
 
-      {/* tracks + canvas */}
-      <div className="mt-3 grid gap-3 lg:grid-cols-[210px_1fr]">
-        <TrackSidebar tracks={allTracks} hidden={hidden} onToggle={toggle} onCreate={onCreate} onRemove={onRemove} />
-        <div className="overflow-hidden rounded-lg border bg-muted/10">
-          {/* ruler / drag-select */}
-          <div ref={rulerRef} onPointerDown={onRulerDown} className="relative h-7 cursor-crosshair touch-none border-b bg-background">
-            {ticks.map((t, i) => (
-              <div key={i} className="absolute top-0 bottom-0 flex flex-col items-center" style={{ left: `${i * 25}%` }}>
-                <div className="h-3 w-px bg-foreground/20" />
-                <span className="mt-0.5 text-[9px] font-mono text-muted-foreground">{formatPosition(t)}</span>
-              </div>
-            ))}
-            {selRect && <div className="absolute inset-y-0 bg-primary/25 ring-1 ring-primary" style={{ left: `${selRect.left}px`, width: `${selRect.width}px` }} />}
-          </div>
-          {/* lanes */}
-          {visibleTracks.length === 0 && <p className="px-3 py-4 text-xs text-muted-foreground">No visible tracks.</p>}
-          {visibleTracks.map(track => (
-            <div key={track.id} className="relative h-10 overflow-hidden border-b bg-muted/20">
-              <span className="pointer-events-none absolute left-1 top-0.5 z-10 max-w-[40%] truncate rounded bg-background/70 px-1 text-[9px] font-medium text-muted-foreground">{track.name}</span>
-              {laneMarkers(track)}
+      {/* canvas */}
+      <div className="mt-3 overflow-hidden rounded-lg border bg-muted/10">
+        {/* ruler / drag-select */}
+        <div ref={rulerRef} onPointerDown={onRulerDown} className="relative h-7 cursor-crosshair touch-none border-b bg-background">
+          {ticks.map((t, i) => (
+            <div key={i} className="absolute top-0 bottom-0 flex flex-col items-center" style={{ left: `${i * 25}%` }}>
+              <div className="h-3 w-px bg-foreground/20" />
+              <span className="mt-0.5 text-[9px] font-mono text-muted-foreground">{formatPosition(t)}</span>
             </div>
           ))}
+          {selRect && <div className="absolute inset-y-0 bg-primary/25 ring-1 ring-primary" style={{ left: `${selRect.left}px`, width: `${selRect.width}px` }} />}
         </div>
+        {/* lanes */}
+        {visibleTracks.length === 0 && <p className="px-3 py-4 text-xs text-muted-foreground">No visible tracks.</p>}
+        {visibleTracks.map(track => (
+          <div key={track.id} className="relative h-10 overflow-hidden border-b bg-muted/20">
+            <span className="pointer-events-none absolute left-1 top-0.5 z-10 max-w-[40%] truncate rounded bg-background/70 px-1 text-[9px] font-medium text-muted-foreground">{track.name}</span>
+            {laneMarkers(track)}
+          </div>
+        ))}
       </div>
     </div>
   );

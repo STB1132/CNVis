@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Eye, EyeOff, Plus, Trash2, ChevronDown } from 'lucide-react';
+import { Eye, EyeOff, Plus, Trash2, ChevronDown, Layers } from 'lucide-react';
 import { parseTrackInput } from '@/lib/cnv';
 
 function Row({ track, hidden, onToggle, onRemove }) {
@@ -49,7 +49,11 @@ export default function TrackSidebar({ tracks, hidden, onToggle, onCreate, onRem
   };
 
   return (
-    <div className="rounded-xl border bg-muted/30 p-2.5 text-sm">
+    <div className="rounded-xl border border-l-2 border-l-chart-4 bg-muted/30 p-2.5 text-sm">
+      <div className="mb-2.5 flex items-center gap-2 border-b border-dashed pb-2">
+        <span className="flex h-6 w-6 items-center justify-center rounded-md bg-chart-4/15 text-chart-4"><Layers size={14} /></span>
+        <span className="text-sm font-semibold">Tracks</span>
+      </div>
       <Group title="Official tracks">
         {official.map(t => <Row key={t.id} track={t} hidden={hidden.has(t.id)} onToggle={onToggle} />)}
       </Group>
