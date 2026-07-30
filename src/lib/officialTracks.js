@@ -6,7 +6,7 @@ export const OFFICIAL_TRACKS = [
   { id: 'off_exon', name: 'Exons & CDS', feature: 'exon', color: 'bg-chart-2', type: 'official' },
   { id: 'off_reg', name: 'Regulatory features', feature: 'regulatory', color: 'bg-chart-5', type: 'official' },
   { id: 'off_var', name: 'ClinVar variants', feature: 'variation', color: 'bg-chart-3', type: 'official' },
-  { id: 'off_sv', name: 'Structural variants (dbVar)', feature: 'structural_variant', color: 'bg-chart-1', type: 'official' },
+  { id: 'off_sv', name: 'Structural variants (dbVar)', feature: 'structural_variation', color: 'bg-chart-1', type: 'official' },
 ];
 
 const MAX_REGION = 5_000_000; // Ensembl overlap endpoint caps region size
