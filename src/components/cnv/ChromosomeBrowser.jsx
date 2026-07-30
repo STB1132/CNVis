@@ -1,5 +1,6 @@
 import { useRef, useState, useEffect } from 'react';
-import { Plus, Minus, Maximize2, ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Plus, Minus, Maximize2, ChevronLeft, ChevronRight, ChevronDown, Loader2 } from 'lucide-react';
 import { GENOMES, formatPosition, parsePosition } from '@/lib/cnv';
 import { OFFICIAL_TRACKS, fetchOfficial, officialNeedsZoom } from '@/lib/officialTracks';
 
@@ -19,6 +20,10 @@ export default function ChromosomeBrowser({ genome, variants, selected, onSelect
   const drag = useRef(null);
   const sel = useRef(null);
   const [selRect, setSelRect] = useState(null);
+  const [hint, setHint] = useState(false);
+  const hintTimer = useRef(null);
+  const showHint = () => { clearTimeout(hintTimer.current); setHint(true); hintTimer.current = setTimeout(() => setHint(false), 2600); };
+  useEffect(() => () => clearTimeout(hintTimer.current), []);
 
   useEffect(() => { setWin({ start: 0, end: sizes[CHRS.indexOf(chr)] }); }, [genome]);
   useEffect(() => {
@@ -105,7 +110,7 @@ export default function ChromosomeBrowser({ genome, variants, selected, onSelect
     if (track.type === 'variants') {
       const items = track.items.filter(v => v.end >= win.start && v.start <= win.end);
       if (!items.length) return <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[9px] text-muted-foreground/60">no variants in view</span>;
-      return <>{items.map(v => { const left = pct(Math.max(v.start, win.start)); const width = Math.max(pct(Math.min(v.end, win.end)) - left, 0.5); return <button key={v.id} onClick={() => onSelect(v)} title={v.label} className={`absolute bottom-1 top-5 min-w-[3px] rounded-sm ${typeColor(v.type)} hover:brightness-110 ${selected?.id === v.id ? 'ring-2 ring-foreground' : ''}`} style={{ left: `${left}%`, width: `${width}%` }} />; })}</>;
+      return <>{items.map(v => { const left = pct(Math.max(v.start, win.start)); const width = Math.max(pct(Math.min(v.end, win.end)) - left, 0.5); return <button key={v.id} onClick={() => { onSelect(v); showHint(); }} title={v.label} className={`absolute bottom-1 top-5 min-w-[3px] rounded-sm ${typeColor(v.type)} hover:brightness-110 ${selected?.id === v.id ? 'ring-2 ring-foreground' : ''}`} style={{ left: `${left}%`, width: `${width}%` }} />; })}</>;
     }
     const items = track.items.filter(it => it.end >= win.start && it.start <= win.end);
     if (!items.length) return <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[9px] text-muted-foreground/60">no features in view</span>;
@@ -113,7 +118,7 @@ export default function ChromosomeBrowser({ genome, variants, selected, onSelect
   };
 
   return (
-    <div className="rounded-2xl border bg-card p-4 shadow-sm sm:p-6">
+    <div className="relative overflow-visible rounded-2xl border bg-card p-4 shadow-sm sm:p-6">
       {/* position + nav bar */}
       <div className="mb-3 space-y-2">
         <div className="flex flex-wrap items-center gap-2">
@@ -170,6 +175,14 @@ export default function ChromosomeBrowser({ genome, variants, selected, onSelect
           </div>
         ))}
       </div>
+      <AnimatePresence>
+        {hint && (
+          <motion.div key="vhint" initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.25 }} className="pointer-events-none absolute bottom-2 left-1/2 z-20 flex -translate-x-1/2 flex-col items-center">
+            <span className="rounded-full bg-foreground px-3 py-1 text-[11px] font-medium text-background shadow-lg">Mira abajo — tienes los detalles de la variante</span>
+            <ChevronDown size={20} className="mt-0.5 animate-bounce text-foreground" />
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
