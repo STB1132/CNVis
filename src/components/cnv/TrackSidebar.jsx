@@ -3,6 +3,7 @@ import { Eye, EyeOff, Plus, Trash2, ChevronDown } from 'lucide-react';
 import { parseTrackInput } from '@/lib/cnv';
 
 function Row({ track, hidden, onToggle, onRemove }) {
+  const count = track.type === 'official' ? 'live' : track.items ? `${track.items.length} feat${track.items.length === 1 ? '' : 's'}` : '';
   return (
     <div className="flex items-center justify-between rounded-md px-2 py-1.5 hover:bg-background">
       <div className="flex min-w-0 items-center gap-2">
@@ -13,7 +14,7 @@ function Row({ track, hidden, onToggle, onRemove }) {
         <span className="truncate text-xs font-medium">{track.name}</span>
       </div>
       <span className="flex items-center gap-1 text-[10px] text-muted-foreground">
-        {track.items ? `${track.items.length} feat${track.items.length === 1 ? '' : 's'}` : ''}
+        {count}
         {onRemove && <button onClick={() => onRemove(track.id)} aria-label={`Remove ${track.name}`} className="rounded p-1 hover:bg-muted"><Trash2 size={12} /></button>}
       </span>
     </div>
@@ -38,7 +39,8 @@ export default function TrackSidebar({ tracks, hidden, onToggle, onCreate, onRem
   const [text, setText] = useState('');
   const [error, setError] = useState('');
   const variation = tracks.filter(t => t.type === 'variants');
-  const custom = tracks.filter(t => t.type !== 'variants');
+  const official = tracks.filter(t => t.type === 'official');
+  const custom = tracks.filter(t => t.type === 'custom');
 
   const create = (e) => {
     e.preventDefault();
@@ -48,10 +50,13 @@ export default function TrackSidebar({ tracks, hidden, onToggle, onCreate, onRem
 
   return (
     <div className="rounded-xl border bg-muted/30 p-2.5 text-sm">
+      <Group title="Official tracks">
+        {official.map(t => <Row key={t.id} track={t} hidden={hidden.has(t.id)} onToggle={onToggle} />)}
+      </Group>
       <Group title="Variation">
         {variation.map(t => <Row key={t.id} track={t} hidden={hidden.has(t.id)} onToggle={onToggle} />)}
       </Group>
-      <Group title="Genes & annotations">
+      <Group title="My tracks">
         {custom.length === 0 && <p className="px-2 py-1 text-[11px] text-muted-foreground">No tracks yet</p>}
         {custom.map(t => <Row key={t.id} track={t} hidden={hidden.has(t.id)} onToggle={onToggle} onRemove={onRemove} />)}
         {showForm ? (
@@ -68,7 +73,7 @@ export default function TrackSidebar({ tracks, hidden, onToggle, onCreate, onRem
           <button onClick={() => setShowForm(true)} className="mt-1 flex w-full items-center gap-1 rounded-md border border-dashed px-2 py-1.5 text-xs text-muted-foreground hover:bg-background"><Plus size={12} />Add track</button>
         )}
       </Group>
-      <p className="mt-2 px-1 text-[10px] leading-3 text-muted-foreground">Tip: drag-select on the ruler to zoom into a region.</p>
+      <p className="mt-2 px-1 text-[10px] leading-3 text-muted-foreground">Official tracks load live from Ensembl — zoom in (≤5 Mb) to populate them.</p>
     </div>
   );
 }

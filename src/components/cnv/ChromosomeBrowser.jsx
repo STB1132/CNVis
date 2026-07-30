@@ -1,6 +1,7 @@
 import { useRef, useState, useEffect } from 'react';
-import { Plus, Minus, Maximize2, ChevronLeft, ChevronRight, CornerDownLeft } from 'lucide-react';
+import { Plus, Minus, Maximize2, ChevronLeft, ChevronRight, CornerDownLeft, Loader2 } from 'lucide-react';
 import { GENOMES, formatPosition, parsePosition } from '@/lib/cnv';
+import { OFFICIAL_TRACKS, fetchOfficial, officialNeedsZoom } from '@/lib/officialTracks';
 import TrackSidebar from '@/components/cnv/TrackSidebar';
 
 const CHRS = [...Array(22)].map((_, i) => String(i + 1)).concat('X', 'Y');
@@ -11,7 +12,8 @@ export default function ChromosomeBrowser({ genome, variants, selected, onSelect
   const [chr, setChr] = useState(() => variants[0]?.chromosome || '1');
   const L = sizes[CHRS.indexOf(chr)];
   const [win, setWin] = useState({ start: 0, end: L });
-  const [hidden, setHidden] = useState(new Set());
+  const [hidden, setHidden] = useState(() => new Set(OFFICIAL_TRACKS.map(t => t.id)));
+  const [official, setOfficial] = useState({});
   const [posInput, setPosInput] = useState('');
   const [posErr, setPosErr] = useState('');
   const trackRef = useRef(null);
@@ -31,16 +33,31 @@ export default function ChromosomeBrowser({ genome, variants, selected, onSelect
     }
   }, [selected]);
 
-  const span = win.end - win.start || 1;
+  // live-load enabled official tracks for the current view
+  const spanW = win.end - win.start;
+  useEffect(() => {
+    let cancelled = false;
+    OFFICIAL_TRACKS.forEach(async t => {
+      if (hidden.has(t.id)) return;
+      if (officialNeedsZoom(spanW)) { setOfficial(d => ({ ...d, [t.id]: { features: [], loading: false, big: true } })); return; }
+      setOfficial(d => ({ ...d, [t.id]: { features: [], loading: true, big: false } }));
+      try { const feats = await fetchOfficial(t, chr, win.start, win.end, genome); if (!cancelled) setOfficial(d => ({ ...d, [t.id]: { features: feats, loading: false, big: false } })); }
+      catch (e) { if (!cancelled) setOfficial(d => ({ ...d, [t.id]: { features: [], loading: false, error: e.message, big: false } })); }
+    });
+    return () => { cancelled = true; };
+  }, [chr, win.start, win.end, hidden, genome]);
+
   const clampWin = w => ({ start: Math.max(0, Math.round(w.start)), end: Math.min(L, Math.round(w.end)) });
   const allTracks = [
     { id: '__variants__', name: 'CNV variants', color: 'bg-chart-2', type: 'variants', items: variants.filter(v => v.chromosome === chr) },
-    ...tracks.map(t => ({ ...t, items: t.items.filter(it => it.chromosome === chr) }))
+    ...tracks.map(t => ({ ...t, type: 'custom', items: t.items.filter(it => it.chromosome === chr) })),
+    ...OFFICIAL_TRACKS,
   ];
   const visibleTracks = allTracks.filter(t => !hidden.has(t.id));
   const toggle = id => setHidden(s => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
 
-  const centerAtFraction = frac => { const spanW = span; let c = win.start + frac * spanW; let s = c - spanW / 2; if (s < 0) s = 0; if (s + spanW > L) s = L - spanW; setWin(clampWin({ start: s, end: s + spanW })); };
+  const span = spanW || 1;
+  const centerAtFraction = frac => { let c = win.start + frac * span; let s = c - span / 2; if (s < 0) s = 0; if (s + span > L) s = L - span; setWin(clampWin({ start: s, end: s + span })); };
 
   const onMiniDown = (e) => {
     const rect = trackRef.current.getBoundingClientRect();
@@ -63,7 +80,7 @@ export default function ChromosomeBrowser({ genome, variants, selected, onSelect
       const xEnd = ev.clientX - sel.current.rect.left;
       const a = Math.min(sel.current.x0, xEnd) / rect.width, b = Math.max(sel.current.x0, xEnd) / rect.width;
       if (b - a > 0.015) { setWin(clampWin({ start: win.start + a * span, end: win.start + b * span })); }
-      else centerAtFraction((sel.current.x0) / rect.width);
+      else centerAtFraction(sel.current.x0 / rect.width);
       setSelRect(null); sel.current = null;
     };
     window.addEventListener('pointermove', onMove); window.addEventListener('pointerup', onUp);
@@ -76,6 +93,27 @@ export default function ChromosomeBrowser({ genome, variants, selected, onSelect
 
   const pct = pos => ((pos - win.start) / span) * 100;
   const ticks = [0, 0.25, 0.5, 0.75, 1].map(f => Math.round(win.start + f * span));
+
+  const laneMarkers = (track) => {
+    if (track.type === 'official') {
+      const d = official[track.id];
+      if (!d) return <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[9px] text-muted-foreground/60">enabling…</span>;
+      if (d.loading) return <Loader2 className="absolute right-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 animate-spin text-muted-foreground/70" />;
+      if (d.big) return <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[9px] text-muted-foreground/60">Zoom in (≤5 Mb) to load</span>;
+      if (d.error) return <span className="absolute right-2 top-1/2 -translate-y-1/2 max-w-[60%] truncate text-[9px] text-destructive/80">{d.error}</span>;
+      const items = d.features.filter(it => it.end >= win.start && it.start <= win.end);
+      if (items.length === 0) return <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[9px] text-muted-foreground/60">no features in view</span>;
+      return <>{items.map(it => { const left = pct(Math.max(it.start, win.start)); const width = Math.max(pct(Math.min(it.end, win.end)) - left, 0.5); return <span key={it.id} title={`${it.label} · ${formatPosition(Math.round(it.start))}–${formatPosition(Math.round(it.end))}`} className={`absolute bottom-1 top-1 min-w-[3px] rounded-sm ${track.color}`} style={{ left: `${left}%`, width: `${width}%` }}>{width > 8 && <span className="absolute left-1 top-0 max-w-full truncate text-[9px] font-medium text-foreground">{it.label}</span>}</span>; })}</>;
+    }
+    if (track.type === 'variants') {
+      const items = track.items.filter(v => v.end >= win.start && v.start <= win.end);
+      if (!items.length) return <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[9px] text-muted-foreground/60">no variants in view</span>;
+      return <>{items.map(v => { const left = pct(Math.max(v.start, win.start)); const width = Math.max(pct(Math.min(v.end, win.end)) - left, 0.5); return <button key={v.id} onClick={() => onSelect(v)} title={v.label} className={`absolute bottom-1 top-5 min-w-[3px] rounded-sm ${typeColor(v.type)} hover:brightness-110 ${selected?.id === v.id ? 'ring-2 ring-foreground' : ''}`} style={{ left: `${left}%`, width: `${width}%` }} />; })}</>;
+    }
+    const items = track.items.filter(it => it.end >= win.start && it.start <= win.end);
+    if (!items.length) return <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[9px] text-muted-foreground/60">no features in view</span>;
+    return <>{items.map(it => { const left = pct(Math.max(it.start, win.start)); const width = Math.max(pct(Math.min(it.end, win.end)) - left, 0.5); return <span key={it.id} title={`${it.label} · ${formatPosition(Math.round(it.start))}–${formatPosition(Math.round(it.end))}`} className={`absolute bottom-1 top-1 min-w-[3px] rounded-sm ${track.color}`} style={{ left: `${left}%`, width: `${width}%` }}>{width > 8 && <span className="absolute left-1 top-0 max-w-full truncate text-[9px] font-medium text-foreground">{it.label}</span>}</span>; })}</>;
+  };
 
   return (
     <div className="rounded-2xl border bg-card p-4 shadow-sm sm:p-6">
@@ -126,17 +164,7 @@ export default function ChromosomeBrowser({ genome, variants, selected, onSelect
           {visibleTracks.map(track => (
             <div key={track.id} className="relative h-10 overflow-hidden border-b bg-muted/20">
               <span className="pointer-events-none absolute left-1 top-0.5 z-10 max-w-[40%] truncate rounded bg-background/70 px-1 text-[9px] font-medium text-muted-foreground">{track.name}</span>
-              {track.type === 'variants'
-                ? track.items.filter(v => v.end >= win.start && v.start <= win.end).map(v => {
-                    const left = pct(Math.max(v.start, win.start)); const width = Math.max(pct(Math.min(v.end, win.end)) - left, 0.5);
-                    return <button key={v.id} onClick={() => onSelect(v)} title={v.label} className={`absolute bottom-1 top-5 min-w-[3px] rounded-sm ${typeColor(v.type)} hover:brightness-110 ${selected?.id === v.id ? 'ring-2 ring-foreground' : ''}`} style={{ left: `${left}%`, width: `${width}%` }} />;
-                  })
-                : track.items.filter(it => it.end >= win.start && it.start <= win.end).map(it => {
-                    const left = pct(Math.max(it.start, win.start)); const width = Math.max(pct(Math.min(it.end, win.end)) - left, 0.5);
-                    return <span key={it.id} title={`${it.label} · ${formatPosition(it.start)}–${formatPosition(it.end)}`} className={`absolute bottom-1 top-1 min-w-[3px] rounded-sm ${track.color}`} style={{ left: `${left}%`, width: `${width}%` }}>{width > 8 && <span className="absolute left-1 top-0 max-w-full truncate text-[9px] font-medium text-foreground">{it.label}</span>}</span>;
-                  })
-              }
-              {track.items.filter(it => it.end >= win.start && it.start <= win.end).length === 0 && <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[9px] text-muted-foreground/60">no features</span>}
+              {laneMarkers(track)}
             </div>
           ))}
         </div>
