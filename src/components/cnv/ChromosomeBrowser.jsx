@@ -133,8 +133,10 @@ export default function ChromosomeBrowser({ genome, variants, selected, onSelect
       {/* canvas */}
       <div className="mt-3 space-y-2 overflow-hidden rounded-lg border bg-muted/10 p-2.5">
         <div className="relative">
-          <span className="pointer-events-none absolute top-0 bottom-0 z-20 w-px bg-primary/40" style={{ left: `${(win.start / L) * 100}%` }} />
-          <span className="pointer-events-none absolute top-0 bottom-0 z-20 w-px bg-primary/40" style={{ left: `${Math.min((win.end / L) * 100, 99.9)}%` }} />
+          <svg className="pointer-events-none absolute inset-0 z-20" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            <line x1="0" y1="56.25" x2={`${(win.start / L) * 100}`} y2="37.5" stroke="hsl(var(--primary))" strokeWidth="1" vectorEffect="non-scaling-stroke" strokeOpacity="0.5" />
+            <line x1="100" y1="56.25" x2={`${Math.min((win.end / L) * 100, 99.9)}`} y2="37.5" stroke="hsl(var(--primary))" strokeWidth="1" vectorEffect="non-scaling-stroke" strokeOpacity="0.5" />
+          </svg>
           <CytobandIdeogram genome={genome} chr={chr} chrLength={L} win={win} variants={variants.filter(v => v.chromosome === chr)} onPan={onPan} />
         {/* ruler / drag-select */}
         <div ref={rulerRef} onPointerDown={onRulerDown} className="relative h-7 cursor-crosshair touch-none overflow-hidden rounded-md border border-primary/30 bg-background">
