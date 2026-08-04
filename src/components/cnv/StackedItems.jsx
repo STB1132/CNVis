@@ -4,9 +4,11 @@ import { formatPosition } from '@/lib/cnv';
 const ROW_H = 16;
 const MAX_ROWS = 25;
 
-export default function StackedItems({ items, win, track, colorFn, onSelect, selected, onItemEnter, onItemMove, onItemLeave, labelFn }) {
+export default function StackedItems({ items, win, track, query, colorFn, onSelect, selected, onItemEnter, onItemMove, onItemLeave, labelFn }) {
   const span = win.end - win.start || 1;
   const pct = pos => ((pos - win.start) / span) * 100;
+  const ql = (query || '').toLowerCase();
+  const hl = it => ql ? ((it.label || '').toLowerCase().includes(ql) ? 'ring-2 ring-amber-400 z-10' : 'opacity-30') : '';
 
   if (!items || items.length === 0) return <p className="py-2 text-[10px] text-muted-foreground">No items in view.</p>;
 
@@ -23,7 +25,7 @@ export default function StackedItems({ items, win, track, colorFn, onSelect, sel
           const width = Math.max(pct(Math.min(item.end, win.end)) - left, 0.5);
           const top = row * ROW_H + 2;
           return (
-            <button key={item.id} onClick={onSelect ? () => onSelect(item) : undefined} onMouseEnter={e => onItemEnter(e, item, track)} onMouseMove={onItemMove} onMouseLeave={onItemLeave} className={`absolute min-w-[3px] rounded ${colorFn(item)} hover:brightness-110 ${selected?.id === item.id ? 'ring-2 ring-foreground' : ''}`} style={{ left: `${left}%`, width: `${width}%`, top, height: ROW_H - 4 }} title={labelFn(item)}>
+            <button key={item.id} onClick={onSelect ? () => onSelect(item) : undefined} onMouseEnter={e => onItemEnter(e, item, track)} onMouseMove={onItemMove} onMouseLeave={onItemLeave} className={`absolute min-w-[3px] rounded ${colorFn(item)} hover:brightness-110 ${selected?.id === item.id ? 'ring-2 ring-foreground' : ''} ${hl(item)}`} style={{ left: `${left}%`, width: `${width}%`, top, height: ROW_H - 4 }} title={labelFn(item)}>
               {width > 6 && <span className="pointer-events-none absolute left-0 top-0 max-w-full truncate px-0.5 text-[9px] font-medium text-primary-foreground">{labelFn(item)}</span>}
             </button>
           );

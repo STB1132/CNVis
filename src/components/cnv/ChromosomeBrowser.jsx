@@ -1,5 +1,5 @@
 import { useRef, useState, useEffect, useMemo, memo, useCallback } from 'react';
-import { Plus, Minus, Maximize2, ChevronLeft, ChevronRight, Loader2, ChevronDown } from 'lucide-react';
+import { Plus, Minus, Maximize2, ChevronLeft, ChevronRight, Loader2, ChevronDown, Search, X } from 'lucide-react';
 import { GENOMES, formatPosition, parsePosition } from '@/lib/cnv';
 import { OFFICIAL_TRACKS, fetchOfficial, officialNeedsZoom } from '@/lib/officialTracks';
 import CytobandIdeogram from '@/components/cnv/CytobandIdeogram';
@@ -76,6 +76,36 @@ function ChromosomeBrowser({ genome, variants, selected, onSelect, tracks, hidde
   ];
   const visibleTracks = allTracks.filter(t => !hidden.has(t.id));
 
+  // --- track search (debounced, highlights matches, pans to first) ---
+  const [query, setQuery] = useState('');
+  const [dQuery, setDQuery] = useState('');
+  useEffect(() => { const id = setTimeout(() => setDQuery(query.trim()), 150); return () => clearTimeout(id); }, [query]);
+  const searchPool = useMemo(() => {
+    const arr = [];
+    allTracks.forEach(t => {
+      if (t.type === 'official') { const d = official[t.id]; (d?.features || []).forEach(it => arr.push(it)); }
+      else if (t.type === 'variants') t.items.forEach(v => { if (v.chromosome === chr) arr.push(v); });
+      else t.items.forEach(it => { if (it.chromosome === chr) arr.push(it); });
+    });
+    return arr;
+  }, [allTracks, official, chr]);
+  const matches = useMemo(() => { if (!dQuery) return []; const q = dQuery.toLowerCase(); return searchPool.filter(it => (it.label || '').toLowerCase().includes(q)); }, [searchPool, dQuery]);
+  useEffect(() => {
+    if (!dQuery || matches.length === 0) return;
+    const m = matches[0];
+    if (m.chromosome && CHRS.includes(m.chromosome) && m.chromosome !== chr) { setChr(m.chromosome); setWin({ start: 0, end: sizes[CHRS.indexOf(m.chromosome)] }); return; }
+    const sp = win.end - win.start;
+    let s = (m.start + m.end) / 2 - sp / 2;
+    if (s < 0) s = 0; if (s + sp > L) s = L - sp;
+    setWin(clampWin({ start: s, end: s + sp }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dQuery]);
+  const matchClass = useCallback((item) => {
+    if (!dQuery) return '';
+    const q = dQuery.toLowerCase();
+    return (item.label || '').toLowerCase().includes(q) ? 'ring-2 ring-amber-400 z-10' : 'opacity-30';
+  }, [dQuery]);
+
   const span = spanW || 1;
   const centerAtFraction = frac => { let c = win.start + frac * span; let s = c - span / 2; if (s < 0) s = 0; if (s + span > L) s = L - span; setWin(clampWin({ start: s, end: s + span })); };
 
@@ -113,16 +143,16 @@ function ChromosomeBrowser({ genome, variants, selected, onSelect, tracks, hidde
       if (d.error) return <span className="absolute right-2 top-1/2 -translate-y-1/2 max-w-[60%] truncate text-[9px] text-destructive/80">{d.error}</span>;
       const items = d.features.filter(it => it.end >= win.start && it.start <= win.end);
       if (items.length === 0) return <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[9px] text-muted-foreground/60">no features in view</span>;
-      return <>{items.map(it => { const left = pct(Math.max(it.start, win.start)); const width = Math.max(pct(Math.min(it.end, win.end)) - left, 0.5); return <span key={it.id} onMouseEnter={e => onItemEnter(e, it, track)} onMouseMove={onItemMove} onMouseLeave={onItemLeave} className={`absolute bottom-1 top-1 min-w-[3px] rounded-sm ${track.color}`} style={{ left: `${left}%`, width: `${width}%` }}>{width > 8 && <span className="pointer-events-none absolute left-1 top-0 max-w-full truncate text-[9px] font-medium text-foreground">{it.label}</span>}</span>; })}</>;
+      return <>{items.map(it => { const left = pct(Math.max(it.start, win.start)); const width = Math.max(pct(Math.min(it.end, win.end)) - left, 0.5); return <span key={it.id} onMouseEnter={e => onItemEnter(e, it, track)} onMouseMove={onItemMove} onMouseLeave={onItemLeave} className={`absolute bottom-1 top-1 min-w-[3px] rounded-sm ${track.color} ${matchClass(it)}`} style={{ left: `${left}%`, width: `${width}%` }}>{width > 8 && <span className="pointer-events-none absolute left-1 top-0 max-w-full truncate text-[9px] font-medium text-foreground">{it.label}</span>}</span>; })}</>;
     }
     if (track.type === 'variants') {
       const items = track.items.filter(v => v.end >= win.start && v.start <= win.end);
       if (!items.length) return <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[9px] text-muted-foreground/60">no variants in view</span>;
-      return <>{items.map(v => { const left = pct(Math.max(v.start, win.start)); const width = Math.max(pct(Math.min(v.end, win.end)) - left, 0.5); return <button key={v.id} onClick={() => onSelect(v)} onMouseEnter={e => onItemEnter(e, v, track)} onMouseMove={onItemMove} onMouseLeave={onItemLeave} className={`absolute bottom-1 top-5 min-w-[3px] rounded-sm ${typeColor(v.type)} hover:brightness-110 ${selected?.id === v.id ? 'ring-2 ring-foreground' : ''}`} style={{ left: `${left}%`, width: `${width}%` }} />; })}</>;
+      return <>{items.map(v => { const left = pct(Math.max(v.start, win.start)); const width = Math.max(pct(Math.min(v.end, win.end)) - left, 0.5); return <button key={v.id} onClick={() => onSelect(v)} onMouseEnter={e => onItemEnter(e, v, track)} onMouseMove={onItemMove} onMouseLeave={onItemLeave} className={`absolute bottom-1 top-5 min-w-[3px] rounded-sm ${typeColor(v.type)} hover:brightness-110 ${selected?.id === v.id ? 'ring-2 ring-foreground' : ''} ${matchClass(v)}`} style={{ left: `${left}%`, width: `${width}%` }} />; })}</>;
     }
     const items = track.items.filter(it => it.end >= win.start && it.start <= win.end);
     if (!items.length) return <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[9px] text-muted-foreground/60">no features in view</span>;
-    return <>{items.map(it => { const left = pct(Math.max(it.start, win.start)); const width = Math.max(pct(Math.min(it.end, win.end)) - left, 0.5); return <span key={it.id} onMouseEnter={e => onItemEnter(e, it, track)} onMouseMove={onItemMove} onMouseLeave={onItemLeave} className={`absolute bottom-1 top-1 min-w-[3px] rounded-sm ${track.color}`} style={{ left: `${left}%`, width: `${width}%` }}>{width > 8 && <span className="pointer-events-none absolute left-1 top-0 max-w-full truncate text-[9px] font-medium text-foreground">{it.label}</span>}</span>; })}</>;
+    return <>{items.map(it => { const left = pct(Math.max(it.start, win.start)); const width = Math.max(pct(Math.min(it.end, win.end)) - left, 0.5); return <span key={it.id} onMouseEnter={e => onItemEnter(e, it, track)} onMouseMove={onItemMove} onMouseLeave={onItemLeave} className={`absolute bottom-1 top-1 min-w-[3px] rounded-sm ${track.color} ${matchClass(it)}`} style={{ left: `${left}%`, width: `${width}%` }}>{width > 8 && <span className="pointer-events-none absolute left-1 top-0 max-w-full truncate text-[9px] font-medium text-foreground">{it.label}</span>}</span>; })}</>;
   };
 
   return (
@@ -142,7 +172,15 @@ function ChromosomeBrowser({ genome, variants, selected, onSelect, tracks, hidde
           {posErr && <span className="text-[11px] text-destructive">{posErr}</span>}
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="rounded-md bg-muted px-2.5 py-1 font-mono text-[11px] text-foreground/80" title="Current view">chr{chr}:{formatPosition(win.start)}-{formatPosition(win.end)} <span className="font-bold text-foreground">· {formatPosition(span)} bp</span></span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded-md bg-muted px-2.5 py-1 font-mono text-[11px] text-foreground/80" title="Current view">chr{chr}:{formatPosition(win.start)}-{formatPosition(win.end)} <span className="font-bold text-foreground">· {formatPosition(span)} bp</span></span>
+            <div className="relative">
+              <Search size={13} className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground" />
+              <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search tracks…" className="w-44 rounded-md border bg-background py-1 pl-7 pr-6 text-xs outline-none focus:ring-1 focus:ring-primary" aria-label="Search tracks" />
+              {query && <button onClick={() => setQuery('')} className="absolute right-1.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground" aria-label="Clear search"><X size={12} /></button>}
+            </div>
+            {dQuery && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-medium text-amber-800">{matches.length} match{matches.length === 1 ? '' : 'es'}</span>}
+          </div>
           <div className="flex items-center gap-0.5 rounded-lg border p-0.5" role="group" aria-label="Pan and zoom">
             <button onClick={() => move(-1)} title="Pan left" className="rounded-md px-2.5 py-1 text-muted-foreground hover:bg-muted"><ChevronLeft size={15} /></button>
             <button onClick={() => zoom(0.5)} title="Zoom in" className="rounded-md px-2.5 py-1 text-muted-foreground hover:bg-muted"><Minus size={15} /></button>
@@ -192,11 +230,11 @@ function ChromosomeBrowser({ genome, variants, selected, onSelect, tracks, hidde
               {isOpen && (
                 track.id === 'off_gene' ? (
                   <div className="border-t bg-background/40 px-2 py-2">
-                    <GeneModels genes={items} win={win} genome={genome} chr={chr} track={track} onItemEnter={onItemEnter} onItemMove={onItemMove} onItemLeave={onItemLeave} />
+                    <GeneModels genes={items} win={win} genome={genome} chr={chr} track={track} query={dQuery} onItemEnter={onItemEnter} onItemMove={onItemMove} onItemLeave={onItemLeave} />
                   </div>
                 ) : (
                   <div className="border-t bg-background/40 px-2 py-2">
-                    <StackedItems items={items} win={win} track={track} colorFn={track.type === 'variants' ? v => typeColor(v.type) : () => track.color} onSelect={track.type === 'variants' ? onSelect : undefined} selected={selected} onItemEnter={onItemEnter} onItemMove={onItemMove} onItemLeave={onItemLeave} labelFn={it => it.label || TYPE_LABEL[it.type] || it.id} />
+                    <StackedItems items={items} win={win} track={track} query={dQuery} colorFn={track.type === 'variants' ? v => typeColor(v.type) : () => track.color} onSelect={track.type === 'variants' ? onSelect : undefined} selected={selected} onItemEnter={onItemEnter} onItemMove={onItemMove} onItemLeave={onItemLeave} labelFn={it => it.label || TYPE_LABEL[it.type] || it.id} />
                   </div>
                 )
               )}

@@ -22,7 +22,7 @@ async function fetchExons(chr, start, end, genome) {
 const ROW_H = 20;
 const MAX_ROWS = 30;
 
-export default function GeneModels({ genes, win, genome, chr, track, onItemEnter, onItemMove, onItemLeave }) {
+export default function GeneModels({ genes, win, genome, chr, track, query, onItemEnter, onItemMove, onItemLeave }) {
   const [exons, setExons] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -41,6 +41,8 @@ export default function GeneModels({ genes, win, genome, chr, track, onItemEnter
 
   const span = win.end - win.start || 1;
   const pct = pos => ((pos - win.start) / span) * 100;
+  const ql = (query || '').toLowerCase();
+  const hl = it => ql ? ((it.label || '').toLowerCase().includes(ql) ? 'ring-2 ring-amber-400 z-10' : 'opacity-30') : '';
 
   const models = useMemo(() => {
     const byGene = new Map();
@@ -75,7 +77,7 @@ export default function GeneModels({ genes, win, genome, chr, track, onItemEnter
           const width = Math.max(pct(clampEnd) - left, 0.5);
           const top = row * ROW_H + 4;
           return (
-            <div key={item.id} onMouseEnter={e => onItemEnter(e, item, track)} onMouseMove={onItemMove} onMouseLeave={onItemLeave} className="absolute" style={{ left: `${left}%`, width: `${width}%`, top, height: ROW_H - 8 }}>
+            <div key={item.id} onMouseEnter={e => onItemEnter(e, item, track)} onMouseMove={onItemMove} onMouseLeave={onItemLeave} className={`absolute ${hl(item)}`} style={{ left: `${left}%`, width: `${width}%`, top, height: ROW_H - 8 }}>
               <div className="absolute left-0 right-0 top-1/2 h-px -translate-y-1/2 bg-muted-foreground/40" />
               {item.exonList.map(ex => {
                 const es = Math.max(ex.start, clampStart);
