@@ -14,6 +14,7 @@ import { OFFICIAL_TRACKS } from '@/lib/officialTracks';
 
 const panel = { hidden: { opacity: 0, y: 12 }, show: i => ({ opacity: 1, y: 0, transition: { duration: 0.25, ease: [0.22, 1, 0.36, 1], delay: 0.05 + i * 0.03 } }) };
 const TRACK_COLORS = ['bg-chart-2', 'bg-chart-4', 'bg-chart-5', 'bg-chart-3', 'bg-chart-1'];
+const MAX_VISIBLE = 6;
 
 const parseAnn = s => { try { return JSON.parse(s || '{}'); } catch { return {}; } };
 const toRecord = v => ({ chromosome: v.chromosome, start: v.start, end: v.end, type: v.type, label: v.label || '', source: v.source || '', genome: v.genome || 'GRCh38', annotations: JSON.stringify(v.annotations || {}) });
@@ -30,7 +31,7 @@ export default function Home() {
   const [inputOpen, setInputOpen] = useState(true);
   const [hiddenTracks, setHiddenTracks] = useState(() => new Set(OFFICIAL_TRACKS.map(t => t.id)));
   const [includeNonCoding, setIncludeNonCoding] = useState(false);
-  const toggleTrack = id => setHiddenTracks(s => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
+  const toggleTrack = id => setHiddenTracks(s => { const n = new Set(s); if (n.has(id)) { n.delete(id); } else { if (tracks.length - n.size >= MAX_VISIBLE) return s; n.add(id); } return n; });
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -81,7 +82,7 @@ export default function Home() {
         <div className={`grid items-start gap-5 ${inputOpen ? 'lg:grid-cols-[300px_1fr]' : 'lg:grid-cols-[2.5rem_1fr]'}`}>
           <motion.div custom={0} variants={panel} initial="hidden" animate="show" className="space-y-5">
             <InputPanel genome={genome} setGenome={setGenome} onAdd={addVariants} open={inputOpen} onToggle={() => setInputOpen(o => !o)} />
-            {inputOpen && view === 'chromosome' && <TrackSidebar tracks={trackList} hidden={hiddenTracks} onToggle={toggleTrack} onCreate={addTrack} onRemove={removeTrack} includeNonCoding={includeNonCoding} onToggleNonCoding={() => setIncludeNonCoding(v => !v)} />}
+            {inputOpen && view === 'chromosome' && <TrackSidebar tracks={trackList} hidden={hiddenTracks} onToggle={toggleTrack} onCreate={addTrack} onRemove={removeTrack} includeNonCoding={includeNonCoding} onToggleNonCoding={() => setIncludeNonCoding(v => !v)} maxVisible={MAX_VISIBLE} />}
           </motion.div>
           <div className="space-y-5">
             <motion.div custom={1} variants={panel} initial="hidden" animate="show" className="flex min-h-9 flex-wrap items-center justify-between gap-3">

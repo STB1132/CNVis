@@ -52,7 +52,7 @@ function Group({ title, defaultOpen = true, children }) {
   );
 }
 
-export default function TrackSidebar({ tracks, hidden, onToggle, onCreate, onRemove, includeNonCoding, onToggleNonCoding }) {
+export default function TrackSidebar({ tracks, hidden, onToggle, onCreate, onRemove, includeNonCoding, onToggleNonCoding, maxVisible = 6 }) {
   const [showForm, setShowForm] = useState(false);
   const [name, setName] = useState('');
   const [text, setText] = useState('');
@@ -60,6 +60,8 @@ export default function TrackSidebar({ tracks, hidden, onToggle, onCreate, onRem
   const variation = tracks.filter(t => t.type === 'variants');
   const official = tracks.filter(t => t.type === 'official');
   const custom = tracks.filter(t => t.type === 'custom');
+  const visibleCount = tracks.length - hidden.size;
+  const atLimit = visibleCount >= maxVisible;
 
   const create = (e) => {
     e.preventDefault();
@@ -107,6 +109,7 @@ export default function TrackSidebar({ tracks, hidden, onToggle, onCreate, onRem
         )}
       </Group>
       <p className="mt-2 px-1 text-[10px] leading-3 text-muted-foreground">Official tracks load live from Ensembl — zoom in (≤5 Mb) to populate them.</p>
+      {atLimit && <p className="mt-1 rounded-md bg-amber-100 px-2 py-1 text-[10px] font-medium leading-3 text-amber-800">Too many tracks — the track limit is to avoid unnecessary noise on the variant analysis.</p>}
     </div>
   );
 }
