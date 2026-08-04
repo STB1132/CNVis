@@ -118,7 +118,7 @@ export default function ChromosomeBrowser({ genome, variants, selected, onSelect
           {posErr && <span className="text-[11px] text-destructive">{posErr}</span>}
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="rounded-md bg-muted px-2.5 py-1 font-mono text-[11px] text-foreground/80" title="Current view">chr{chr}:{formatPosition(win.start)}-{formatPosition(win.end)} <span className="text-muted-foreground">· {formatPosition(span)} bp</span></span>
+          <span className="rounded-md bg-muted px-2.5 py-1 font-mono text-[11px] text-foreground/80" title="Current view">chr{chr}:{formatPosition(win.start)}-{formatPosition(win.end)} <span className="font-bold text-foreground">· {formatPosition(span)} bp</span></span>
           <div className="flex items-center gap-0.5 rounded-lg border p-0.5" role="group" aria-label="Pan and zoom">
             <button onClick={() => move(-1)} title="Pan left" className="rounded-md px-2.5 py-1 text-muted-foreground hover:bg-muted"><ChevronLeft size={15} /></button>
             <button onClick={() => zoom(0.5)} title="Zoom in" className="rounded-md px-2.5 py-1 text-muted-foreground hover:bg-muted"><Minus size={15} /></button>
@@ -134,8 +134,8 @@ export default function ChromosomeBrowser({ genome, variants, selected, onSelect
       <div className="mt-3 space-y-2 overflow-hidden rounded-lg border bg-muted/10 p-2.5">
         <div className="relative">
           <svg className="pointer-events-none absolute inset-0 z-20" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-            <line x1="0" y1="56.25" x2={`${(win.start / L) * 100}`} y2="37.5" stroke="hsl(var(--primary))" strokeWidth="1" vectorEffect="non-scaling-stroke" strokeOpacity="0.5" />
-            <line x1="100" y1="56.25" x2={`${Math.min((win.end / L) * 100, 99.9)}`} y2="37.5" stroke="hsl(var(--primary))" strokeWidth="1" vectorEffect="non-scaling-stroke" strokeOpacity="0.5" />
+            <line x1="0" y1="61.11" x2={`${(win.start / L) * 100}`} y2="44.44" stroke="hsl(var(--primary))" strokeWidth="1" vectorEffect="non-scaling-stroke" strokeOpacity="0.5" />
+            <line x1="100" y1="61.11" x2={`${Math.min((win.end / L) * 100, 99.9)}`} y2="44.44" stroke="hsl(var(--primary))" strokeWidth="1" vectorEffect="non-scaling-stroke" strokeOpacity="0.5" />
           </svg>
           <CytobandIdeogram genome={genome} chr={chr} chrLength={L} win={win} variants={variants.filter(v => v.chromosome === chr)} onPan={onPan} />
         {/* ruler / drag-select */}
