@@ -1,32 +1,15 @@
-import { useRef, useState, useEffect, useMemo, memo } from 'react';
+import { useRef, useState, useEffect, useMemo, memo, useCallback } from 'react';
 import { Plus, Minus, Maximize2, ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
 import { GENOMES, formatPosition, parsePosition } from '@/lib/cnv';
 import { OFFICIAL_TRACKS, fetchOfficial, officialNeedsZoom } from '@/lib/officialTracks';
 import CytobandIdeogram from '@/components/cnv/CytobandIdeogram';
-import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from '@/components/ui/tooltip';
 
 const TYPE_LABEL = { deletion: 'Deletion', duplication: 'Duplication', cnv: 'CNV' };
-
-function ItemTooltip({ item, track, children }) {
-  const meta = track.type === 'official'
-    ? { title: item.label, subtitle: item.biotype || track.feature, source: track.source }
-    : track.type === 'variants'
-      ? { title: item.label || TYPE_LABEL[item.type] || 'Variant', subtitle: TYPE_LABEL[item.type] || item.type, source: item.source || 'Your input' }
-      : { title: item.label, subtitle: 'Custom annotation', source: 'User-created' };
-  return (
-    <TooltipProvider delayDuration={150}>
-      <Tooltip>
-        <TooltipTrigger asChild>{children}</TooltipTrigger>
-        <TooltipContent side="top" className="max-w-[260px] space-y-1 text-left">
-          <p className="font-semibold">{meta.title}</p>
-          <p className="text-primary-foreground/90">{meta.subtitle}</p>
-          <p className="font-mono text-[10px] text-primary-foreground/80">{formatPosition(Math.round(item.start))}–{formatPosition(Math.round(item.end))} · {formatPosition(Math.round(item.end - item.start))} bp</p>
-          <p className="text-[10px] text-primary-foreground/70">Source: {meta.source}</p>
-        </TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
-  );
-}
+const itemMeta = (item, track) => track.type === 'official'
+  ? { title: item.label, subtitle: item.biotype || track.feature, source: track.source }
+  : track.type === 'variants'
+    ? { title: item.label || TYPE_LABEL[item.type] || 'Variant', subtitle: TYPE_LABEL[item.type] || item.type, source: item.source || 'Your input' }
+    : { title: item.label, subtitle: 'Custom annotation', source: 'User-created' };
 
 const CHRS = [...Array(22)].map((_, i) => String(i + 1)).concat('X', 'Y');
 const typeColor = t => t === 'deletion' ? 'bg-chart-1' : t === 'duplication' ? 'bg-chart-2' : 'bg-chart-4';
@@ -46,6 +29,10 @@ function ChromosomeBrowser({ genome, variants, selected, onSelect, tracks, hidde
   const [selRect, setSelRect] = useState(null);
   const [expanded, setExpanded] = useState(new Set());
   const toggleExpand = id => setExpanded(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
+  const [hover, setHover] = useState(null);
+  const onItemEnter = useCallback((e, item, track) => { const r = e.currentTarget.getBoundingClientRect(); setHover({ item, track, x: r.left + r.width / 2, y: r.top }); }, []);
+  const onItemMove = useCallback((e) => { setHover(h => h ? { ...h, x: e.clientX, y: e.clientY } : h); }, []);
+  const onItemLeave = useCallback(() => setHover(null), []);
 
   const trackItems = (track) => {
     if (track.type === 'official') { const d = official[track.id]; return (d?.features || []).filter(it => it.end >= win.start && it.start <= win.end); }
@@ -124,16 +111,16 @@ function ChromosomeBrowser({ genome, variants, selected, onSelect, tracks, hidde
       if (d.error) return <span className="absolute right-2 top-1/2 -translate-y-1/2 max-w-[60%] truncate text-[9px] text-destructive/80">{d.error}</span>;
       const items = d.features.filter(it => it.end >= win.start && it.start <= win.end);
       if (items.length === 0) return <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[9px] text-muted-foreground/60">no features in view</span>;
-      return <>{items.map(it => { const left = pct(Math.max(it.start, win.start)); const width = Math.max(pct(Math.min(it.end, win.end)) - left, 0.5); return <ItemTooltip key={it.id} item={it} track={track}><span className={`absolute bottom-1 top-1 min-w-[3px] rounded-sm ${track.color}`} style={{ left: `${left}%`, width: `${width}%` }}>{width > 8 && <span className="absolute left-1 top-0 max-w-full truncate text-[9px] font-medium text-foreground">{it.label}</span>}</span></ItemTooltip>; })}</>;
+      return <>{items.map(it => { const left = pct(Math.max(it.start, win.start)); const width = Math.max(pct(Math.min(it.end, win.end)) - left, 0.5); return <span key={it.id} onMouseEnter={e => onItemEnter(e, it, track)} onMouseMove={onItemMove} onMouseLeave={onItemLeave} className={`absolute bottom-1 top-1 min-w-[3px] rounded-sm ${track.color}`} style={{ left: `${left}%`, width: `${width}%` }}>{width > 8 && <span className="pointer-events-none absolute left-1 top-0 max-w-full truncate text-[9px] font-medium text-foreground">{it.label}</span>}</span>; })}</>;
     }
     if (track.type === 'variants') {
       const items = track.items.filter(v => v.end >= win.start && v.start <= win.end);
       if (!items.length) return <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[9px] text-muted-foreground/60">no variants in view</span>;
-      return <>{items.map(v => { const left = pct(Math.max(v.start, win.start)); const width = Math.max(pct(Math.min(v.end, win.end)) - left, 0.5); return <ItemTooltip key={v.id} item={v} track={track}><button onClick={() => onSelect(v)} className={`absolute bottom-1 top-5 min-w-[3px] rounded-sm ${typeColor(v.type)} hover:brightness-110 ${selected?.id === v.id ? 'ring-2 ring-foreground' : ''}`} style={{ left: `${left}%`, width: `${width}%` }} /></ItemTooltip>; })}</>;
+      return <>{items.map(v => { const left = pct(Math.max(v.start, win.start)); const width = Math.max(pct(Math.min(v.end, win.end)) - left, 0.5); return <button key={v.id} onClick={() => onSelect(v)} onMouseEnter={e => onItemEnter(e, v, track)} onMouseMove={onItemMove} onMouseLeave={onItemLeave} className={`absolute bottom-1 top-5 min-w-[3px] rounded-sm ${typeColor(v.type)} hover:brightness-110 ${selected?.id === v.id ? 'ring-2 ring-foreground' : ''}`} style={{ left: `${left}%`, width: `${width}%` }} />; })}</>;
     }
     const items = track.items.filter(it => it.end >= win.start && it.start <= win.end);
     if (!items.length) return <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[9px] text-muted-foreground/60">no features in view</span>;
-    return <>{items.map(it => { const left = pct(Math.max(it.start, win.start)); const width = Math.max(pct(Math.min(it.end, win.end)) - left, 0.5); return <ItemTooltip key={it.id} item={it} track={track}><span className={`absolute bottom-1 top-1 min-w-[3px] rounded-sm ${track.color}`} style={{ left: `${left}%`, width: `${width}%` }}>{width > 8 && <span className="absolute left-1 top-0 max-w-full truncate text-[9px] font-medium text-foreground">{it.label}</span>}</span></ItemTooltip>; })}</>;
+    return <>{items.map(it => { const left = pct(Math.max(it.start, win.start)); const width = Math.max(pct(Math.min(it.end, win.end)) - left, 0.5); return <span key={it.id} onMouseEnter={e => onItemEnter(e, it, track)} onMouseMove={onItemMove} onMouseLeave={onItemLeave} className={`absolute bottom-1 top-1 min-w-[3px] rounded-sm ${track.color}`} style={{ left: `${left}%`, width: `${width}%` }}>{width > 8 && <span className="pointer-events-none absolute left-1 top-0 max-w-full truncate text-[9px] font-medium text-foreground">{it.label}</span>}</span>; })}</>;
   };
 
   return (
@@ -218,6 +205,14 @@ function ChromosomeBrowser({ genome, variants, selected, onSelect, tracks, hidde
           );
         })}
       </div>
+      {hover && (
+        <div className="pointer-events-none fixed z-50 max-w-[260px] -translate-x-1/2 -translate-y-full space-y-1 rounded-lg bg-foreground px-2.5 py-1.5 text-left text-background shadow-xl" style={{ left: hover.x, top: hover.y - 6 }}>
+          <p className="text-[11px] font-semibold leading-tight">{itemMeta(hover.item, hover.track).title}</p>
+          <p className="text-[10px] text-background/80">{itemMeta(hover.item, hover.track).subtitle}</p>
+          <p className="font-mono text-[9px] text-background/70">{formatPosition(Math.round(hover.item.start))}–{formatPosition(Math.round(hover.item.end))} · {formatPosition(Math.round(hover.item.end - hover.item.start))} bp</p>
+          <p className="text-[9px] text-background/60">Source: {itemMeta(hover.item, hover.track).source}</p>
+        </div>
+      )}
     </div>
   );
 }
