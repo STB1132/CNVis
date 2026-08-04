@@ -134,14 +134,15 @@ export default function ChromosomeBrowser({ genome, variants, selected, onSelect
       <div className="mt-3 space-y-2 overflow-hidden rounded-lg border bg-muted/10 p-2.5">
         <CytobandIdeogram genome={genome} chr={chr} chrLength={L} win={win} variants={variants.filter(v => v.chromosome === chr)} onPan={onPan} />
         {/* ruler / drag-select */}
-        <div ref={rulerRef} onPointerDown={onRulerDown} className="relative h-7 cursor-crosshair touch-none rounded-md border border-border bg-background">
+        <div ref={rulerRef} onPointerDown={onRulerDown} className="relative h-7 cursor-crosshair touch-none overflow-hidden rounded-md border border-primary/30 bg-background">
+          <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-primary/60" />
           {[...Array(21)].map((_, i) => {
             const frac = i * 5;
             const major = frac % 25 === 0;
             return (
               <div key={i} className="absolute top-0 bottom-0 flex flex-col items-center" style={{ left: `${frac}%` }}>
-                <div className={major ? 'h-3 w-px bg-foreground/30' : 'h-1.5 w-px bg-foreground/15'} />
-                {major && <span className="mt-0.5 text-[9px] font-mono text-muted-foreground">{formatPosition(Math.round(win.start + (frac / 100) * span))}</span>}
+                <div className={major ? 'h-3.5 w-px bg-primary/70' : 'h-1.5 w-px bg-primary/30'} />
+                {major && <span className="mt-0.5 text-[9px] font-mono text-primary">{formatPosition(Math.round(win.start + (frac / 100) * span))}</span>}
               </div>
             );
           })}
