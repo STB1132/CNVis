@@ -83,7 +83,7 @@ export default function Home() {
             <InputPanel genome={genome} setGenome={setGenome} onAdd={addVariants} open={inputOpen} onToggle={() => setInputOpen(o => !o)} />
             {inputOpen && view === 'chromosome' && <TrackSidebar tracks={trackList} hidden={hiddenTracks} onToggle={toggleTrack} onCreate={addTrack} onRemove={removeTrack} includeNonCoding={includeNonCoding} onToggleNonCoding={() => setIncludeNonCoding(v => !v)} />}
           </motion.div>
-          <div className="min-w-0 space-y-5">
+          <div className="space-y-5">
             <motion.div custom={1} variants={panel} initial="hidden" animate="show" className="flex min-h-9 flex-wrap items-center justify-between gap-3">
               <div role="tablist" aria-label="View" className="inline-flex rounded-lg bg-muted p-1 text-sm">
                 <button role="tab" aria-selected={view === 'genome'} onClick={() => setView('genome')} className={`rounded-md px-3 py-1.5 font-medium transition ${view === 'genome' ? 'bg-card shadow-sm' : 'text-muted-foreground'}`}>Whole genome</button>

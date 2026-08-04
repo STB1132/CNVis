@@ -67,6 +67,15 @@ function ChromosomeBrowser({ genome, variants, selected, onSelect, tracks, hidde
   }, [chr, debouncedWin, hidden, genome, includeNonCoding]);
 
   const clampWin = w => ({ start: Math.max(0, Math.round(w.start)), end: Math.min(L, Math.round(w.end)) });
+  const onWheelPan = useCallback((e) => {
+    const delta = e.deltaX || e.deltaY;
+    if (!delta) return;
+    e.preventDefault();
+    const w = e.currentTarget.clientWidth || 1;
+    const sp = spanW || 1;
+    const shift = (delta / w) * sp;
+    setWin(clampWin({ start: win.start + shift, end: win.end + shift }));
+  }, [spanW, win.start, win.end, L]);
   const allTracks = [
     { id: '__variants__', name: 'CNV variants', color: 'bg-chart-2', type: 'variants', items: variants.filter(v => v.chromosome === chr) },
     ...tracks.map(t => ({ ...t, type: 'custom', items: t.items.filter(it => it.chromosome === chr) })),
@@ -153,7 +162,7 @@ function ChromosomeBrowser({ genome, variants, selected, onSelect, tracks, hidde
       </div>
 
       {/* canvas */}
-      <div className="mt-3 space-y-2 overflow-hidden rounded-lg border bg-muted/10 p-2.5">
+      <div onWheel={onWheelPan} className="mt-3 space-y-2 overflow-hidden rounded-lg border bg-muted/10 p-2.5">
         <div className="relative">
           <svg className="pointer-events-none absolute inset-0 z-20" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
             <line x1="0" y1="61.11" x2={`${(win.start / L) * 100}`} y2="44.44" stroke="hsl(var(--primary))" strokeWidth="1" vectorEffect="non-scaling-stroke" strokeOpacity="0.5" />
@@ -183,11 +192,9 @@ function ChromosomeBrowser({ genome, variants, selected, onSelect, tracks, hidde
           const isOpen = expanded.has(track.id);
           return (
             <div key={track.id} className="border-b bg-muted/20">
-              <div className="relative h-10 overflow-x-auto overflow-y-hidden">
-                <div className="relative h-full" style={{ minWidth: '2000px' }}>
-                  {laneMarkers(track)}
-                </div>
-                <button onClick={() => toggleExpand(track.id)} className="sticky left-1 top-0.5 z-10 max-w-[40%] truncate rounded bg-background/70 px-1 text-[9px] font-medium text-muted-foreground hover:text-foreground" aria-expanded={isOpen}>
+              <div className="relative h-10 overflow-hidden">
+                {laneMarkers(track)}
+                <button onClick={() => toggleExpand(track.id)} className="absolute left-1 top-0.5 z-10 max-w-[40%] truncate rounded bg-background/70 px-1 text-[9px] font-medium text-muted-foreground hover:text-foreground" aria-expanded={isOpen}>
                   {track.name}{items.length > 0 && <span className="ml-1 text-muted-foreground/70">({items.length})</span>}
                 </button>
               </div>
