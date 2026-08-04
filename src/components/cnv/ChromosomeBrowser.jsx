@@ -1,5 +1,5 @@
 import { useRef, useState, useEffect } from 'react';
-import { Plus, Minus, Maximize2, ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
+import { Plus, Minus, Maximize2, ChevronLeft, ChevronRight, Loader2, ChevronDown } from 'lucide-react';
 import { GENOMES, formatPosition, parsePosition } from '@/lib/cnv';
 import { OFFICIAL_TRACKS, fetchOfficial, officialNeedsZoom } from '@/lib/officialTracks';
 import CytobandIdeogram from '@/components/cnv/CytobandIdeogram';
@@ -42,6 +42,14 @@ export default function ChromosomeBrowser({ genome, variants, selected, onSelect
   const rulerRef = useRef(null);
   const sel = useRef(null);
   const [selRect, setSelRect] = useState(null);
+  const [expanded, setExpanded] = useState(new Set());
+  const toggleExpand = id => setExpanded(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
+
+  const trackItems = (track) => {
+    if (track.type === 'official') { const d = official[track.id]; return (d?.features || []).filter(it => it.end >= win.start && it.start <= win.end); }
+    if (track.type === 'variants') return track.items.filter(v => v.chromosome === chr && v.end >= win.start && v.start <= win.end);
+    return track.items.filter(it => it.chromosome === chr && it.end >= win.start && it.start <= win.end);
+  };
 
   useEffect(() => { setWin({ start: 0, end: sizes[CHRS.indexOf(chr)] }); }, [genome]);
   useEffect(() => {
@@ -180,12 +188,33 @@ export default function ChromosomeBrowser({ genome, variants, selected, onSelect
         </div>
         {/* lanes */}
         {visibleTracks.length === 0 && <p className="px-3 py-4 text-xs text-muted-foreground">No visible tracks.</p>}
-        {visibleTracks.map(track => (
-          <div key={track.id} className="relative h-10 overflow-hidden border-b bg-muted/20">
-            <span className="pointer-events-none absolute left-1 top-0.5 z-10 max-w-[40%] truncate rounded bg-background/70 px-1 text-[9px] font-medium text-muted-foreground">{track.name}</span>
-            {laneMarkers(track)}
-          </div>
-        ))}
+        {visibleTracks.map(track => {
+          const items = trackItems(track);
+          const isOpen = expanded.has(track.id);
+          return (
+            <div key={track.id} className="border-b bg-muted/20">
+              <div className="relative h-10 overflow-hidden">
+                <span className="pointer-events-none absolute left-1 top-0.5 z-10 max-w-[40%] truncate rounded bg-background/70 px-1 text-[9px] font-medium text-muted-foreground">{track.name}</span>
+                {laneMarkers(track)}
+                <button onClick={() => toggleExpand(track.id)} aria-label={isOpen ? 'Collapse track' : 'Expand track'} className="absolute right-0.5 top-0.5 z-20 rounded bg-background/80 p-0.5 text-muted-foreground hover:text-foreground">
+                  <ChevronDown size={12} className={`transition ${isOpen ? 'rotate-180' : ''}`} />
+                </button>
+              </div>
+              {isOpen && (
+                <div className="max-h-40 overflow-y-auto border-t bg-background/40 px-2 py-1.5">
+                  {items.length === 0 ? (
+                    <p className="py-1 text-[10px] text-muted-foreground">No items in view.</p>
+                  ) : items.map(it => (
+                    <div key={it.id} className="flex items-center justify-between gap-2 border-b border-dashed py-0.5 last:border-0">
+                      <span className="min-w-0 truncate text-[10px] font-medium text-foreground">{it.label || TYPE_LABEL[it.type] || it.id}</span>
+                      <span className="shrink-0 font-mono text-[9px] text-muted-foreground">{formatPosition(Math.round(it.start))}–{formatPosition(Math.round(it.end))}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          );
+        })}
       </div>
     </div>
   );
