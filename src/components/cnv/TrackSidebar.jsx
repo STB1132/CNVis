@@ -1,23 +1,42 @@
 import { useState } from 'react';
 import { Eye, EyeOff, Plus, Trash2, ChevronDown, Layers } from 'lucide-react';
 import { parseTrackInput } from '@/lib/cnv';
+import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from '@/components/ui/tooltip';
+
+function trackMeta(track) {
+  if (track.type === 'official') return { description: track.description, source: track.source };
+  if (track.type === 'variants') return { description: 'Copy number variants you have added — from file uploads or manual entry.', source: 'Your input' };
+  return { description: `Custom annotation track: ${track.name}.`, source: 'User-created' };
+}
 
 function Row({ track, hidden, onToggle, onRemove }) {
   const count = track.type === 'official' ? 'live' : track.items ? `${track.items.length} feat${track.items.length === 1 ? '' : 's'}` : '';
+  const meta = trackMeta(track);
   return (
-    <div className="flex items-center justify-between rounded-md px-2 py-1.5 hover:bg-background">
-      <div className="flex min-w-0 items-center gap-2">
-        <button onClick={() => onToggle(track.id)} aria-label={hidden ? 'Show track' : 'Hide track'} className="text-muted-foreground hover:text-foreground">
-          {hidden ? <EyeOff size={14} /> : <Eye size={14} />}
-        </button>
-        <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${track.color}`} />
-        <span className="truncate text-xs font-medium">{track.name}</span>
-      </div>
-      <span className="flex items-center gap-1 text-[10px] text-muted-foreground">
-        {count}
-        {onRemove && <button onClick={() => onRemove(track.id)} aria-label={`Remove ${track.name}`} className="rounded p-1 hover:bg-muted"><Trash2 size={12} /></button>}
-      </span>
-    </div>
+    <TooltipProvider delayDuration={200}>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <div className="flex cursor-help items-center justify-between rounded-md px-2 py-1.5 hover:bg-background">
+            <div className="flex min-w-0 items-center gap-2">
+              <button onClick={() => onToggle(track.id)} aria-label={hidden ? 'Show track' : 'Hide track'} className="text-muted-foreground hover:text-foreground">
+                {hidden ? <EyeOff size={14} /> : <Eye size={14} />}
+              </button>
+              <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${track.color}`} />
+              <span className="truncate text-xs font-medium">{track.name}</span>
+            </div>
+            <span className="flex items-center gap-1 text-[10px] text-muted-foreground">
+              {count}
+              {onRemove && <button onClick={() => onRemove(track.id)} aria-label={`Remove ${track.name}`} className="rounded p-1 hover:bg-muted"><Trash2 size={12} /></button>}
+            </span>
+          </div>
+        </TooltipTrigger>
+        <TooltipContent side="right" className="max-w-[220px] space-y-1 text-left">
+          <p className="font-semibold">{track.name}</p>
+          <p className="text-primary-foreground/90">{meta.description}</p>
+          <p className="text-[10px] text-primary-foreground/70">Source: {meta.source}</p>
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
   );
 }
 
