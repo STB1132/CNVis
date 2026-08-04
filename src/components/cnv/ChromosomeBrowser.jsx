@@ -132,7 +132,10 @@ export default function ChromosomeBrowser({ genome, variants, selected, onSelect
 
       {/* canvas */}
       <div className="mt-3 space-y-2 overflow-hidden rounded-lg border bg-muted/10 p-2.5">
-        <CytobandIdeogram genome={genome} chr={chr} chrLength={L} win={win} variants={variants.filter(v => v.chromosome === chr)} onPan={onPan} />
+        <div className="relative">
+          <span className="pointer-events-none absolute top-0 bottom-0 z-20 w-px bg-primary/40" style={{ left: `${(win.start / L) * 100}%` }} />
+          <span className="pointer-events-none absolute top-0 bottom-0 z-20 w-px bg-primary/40" style={{ left: `${Math.min((win.end / L) * 100, 99.9)}%` }} />
+          <CytobandIdeogram genome={genome} chr={chr} chrLength={L} win={win} variants={variants.filter(v => v.chromosome === chr)} onPan={onPan} />
         {/* ruler / drag-select */}
         <div ref={rulerRef} onPointerDown={onRulerDown} className="relative h-7 cursor-crosshair touch-none overflow-hidden rounded-md border border-primary/30 bg-background">
           <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-primary/60" />
@@ -147,6 +150,7 @@ export default function ChromosomeBrowser({ genome, variants, selected, onSelect
             );
           })}
           {selRect && <div className="absolute inset-y-0 bg-primary/25 ring-1 ring-primary" style={{ left: `${selRect.left}px`, width: `${selRect.width}px` }} />}
+        </div>
         </div>
         {/* lanes */}
         {visibleTracks.length === 0 && <p className="px-3 py-4 text-xs text-muted-foreground">No visible tracks.</p>}
