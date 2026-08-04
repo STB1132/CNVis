@@ -3,6 +3,8 @@ import { Plus, Minus, Maximize2, ChevronLeft, ChevronRight, Loader2, ChevronDown
 import { GENOMES, formatPosition, parsePosition } from '@/lib/cnv';
 import { OFFICIAL_TRACKS, fetchOfficial, officialNeedsZoom } from '@/lib/officialTracks';
 import CytobandIdeogram from '@/components/cnv/CytobandIdeogram';
+import GeneModels from '@/components/cnv/GeneModels';
+import StackedItems from '@/components/cnv/StackedItems';
 
 const TYPE_LABEL = { deletion: 'Deletion', duplication: 'Duplication', cnv: 'CNV' };
 const itemMeta = (item, track) => track.type === 'official'
@@ -188,44 +190,13 @@ function ChromosomeBrowser({ genome, variants, selected, onSelect, tracks, hidde
                 </button>
               </div>
               {isOpen && (
-                track.type === 'variants' ? (
+                track.id === 'off_gene' ? (
                   <div className="border-t bg-background/40 px-2 py-2">
-                    {items.length === 0 ? (
-                      <p className="py-1 text-[10px] text-muted-foreground">No variants in view.</p>
-                    ) : (
-                      <>
-                        <div className="relative h-12 w-full overflow-hidden rounded bg-muted/30">
-                          {items.map(v => {
-                            const left = pct(Math.max(v.start, win.start));
-                            const width = Math.max(pct(Math.min(v.end, win.end)) - left, 0.5);
-                            return (
-                              <button key={v.id} onClick={() => onSelect(v)} onMouseEnter={e => onItemEnter(e, v, track)} onMouseMove={onItemMove} onMouseLeave={onItemLeave} className={`absolute top-1 bottom-1 min-w-[4px] rounded ${typeColor(v.type)} hover:brightness-110 ${selected?.id === v.id ? 'ring-2 ring-foreground' : ''}`} style={{ left: `${left}%`, width: `${width}%` }} title={v.label || TYPE_LABEL[v.type]}>
-                                {width > 6 && <span className="pointer-events-none absolute left-0 top-1 max-w-full truncate px-0.5 text-[9px] font-medium text-primary-foreground">{v.label || TYPE_LABEL[v.type]}</span>}
-                              </button>
-                            );
-                          })}
-                        </div>
-                        <div className="mt-1.5 space-y-0.5">
-                          {items.map(v => (
-                            <div key={v.id} className="flex items-center justify-between gap-2 border-b border-dashed py-0.5 last:border-0">
-                              <span className="flex min-w-0 items-center gap-1.5 truncate text-[10px] font-medium text-foreground"><span className={`h-2 w-2 shrink-0 rounded-sm ${typeColor(v.type)}`} />{v.label || TYPE_LABEL[v.type] || v.id}</span>
-                              <span className="shrink-0 font-mono text-[9px] text-muted-foreground">{formatPosition(Math.round(v.start))}–{formatPosition(Math.round(v.end))}</span>
-                            </div>
-                          ))}
-                        </div>
-                      </>
-                    )}
+                    <GeneModels genes={items} win={win} genome={genome} chr={chr} track={track} onItemEnter={onItemEnter} onItemMove={onItemMove} onItemLeave={onItemLeave} />
                   </div>
                 ) : (
-                  <div className="max-h-40 overflow-y-auto border-t bg-background/40 px-2 py-1.5">
-                    {items.length === 0 ? (
-                      <p className="py-1 text-[10px] text-muted-foreground">No items in view.</p>
-                    ) : items.map(it => (
-                      <div key={it.id} className="flex items-center justify-between gap-2 border-b border-dashed py-0.5 last:border-0">
-                        <span className="min-w-0 truncate text-[10px] font-medium text-foreground">{it.label || TYPE_LABEL[it.type] || it.id}</span>
-                        <span className="shrink-0 font-mono text-[9px] text-muted-foreground">{formatPosition(Math.round(it.start))}–{formatPosition(Math.round(it.end))}</span>
-                      </div>
-                    ))}
+                  <div className="border-t bg-background/40 px-2 py-2">
+                    <StackedItems items={items} win={win} track={track} colorFn={track.type === 'variants' ? v => typeColor(v.type) : () => track.color} onSelect={track.type === 'variants' ? onSelect : undefined} selected={selected} onItemEnter={onItemEnter} onItemMove={onItemMove} onItemLeave={onItemLeave} labelFn={it => it.label || TYPE_LABEL[it.type] || it.id} />
                   </div>
                 )
               )}
