@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import { Trash2, Loader2 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
@@ -12,7 +12,7 @@ import VariantDetails from '@/components/cnv/VariantDetails';
 import TrackSidebar from '@/components/cnv/TrackSidebar';
 import { OFFICIAL_TRACKS } from '@/lib/officialTracks';
 
-const panel = { hidden: { opacity: 0, y: 28 }, show: i => ({ opacity: 1, y: 0, transition: { duration: 0.65, ease: [0.22, 1, 0.36, 1], delay: 0.5 + i * 0.12 } }) };
+const panel = { hidden: { opacity: 0, y: 12 }, show: i => ({ opacity: 1, y: 0, transition: { duration: 0.25, ease: [0.22, 1, 0.36, 1], delay: 0.05 + i * 0.03 } }) };
 const TRACK_COLORS = ['bg-chart-2', 'bg-chart-4', 'bg-chart-5', 'bg-chart-3', 'bg-chart-1'];
 
 const parseAnn = s => { try { return JSON.parse(s || '{}'); } catch { return {}; } };
@@ -48,12 +48,13 @@ export default function Home() {
     })();
   }, []);
 
-  const viewVariants = variants.filter(v => (v.genome || 'GRCh38') === genome);
-  const trackList = [
+  const viewVariants = useMemo(() => variants.filter(v => (v.genome || 'GRCh38') === genome), [variants, genome]);
+  const trackList = useMemo(() => [
     { id: '__variants__', name: 'CNV variants', color: 'bg-chart-2', type: 'variants', items: viewVariants },
     ...tracks.map(t => ({ ...t, type: 'custom', items: t.items })),
     ...OFFICIAL_TRACKS,
-  ];
+  ], [viewVariants, tracks]);
+  const onSelect = useCallback(setSelected, []);
 
   const addVariants = async rows => {
     const withGenome = rows.map(r => ({ ...r, genome }));
@@ -92,8 +93,8 @@ export default function Home() {
             </motion.div>
             <motion.div custom={2} variants={panel} initial="hidden" animate="show">
               {view === 'genome'
-                ? <GenomeOverview genome={genome} variants={viewVariants} selected={selected} onSelect={setSelected} />
-                : <ChromosomeBrowser genome={genome} variants={viewVariants} selected={selected} onSelect={setSelected} tracks={tracks} hidden={hiddenTracks} includeNonCoding={includeNonCoding} />}
+                ? <GenomeOverview genome={genome} variants={viewVariants} selected={selected} onSelect={onSelect} />
+                : <ChromosomeBrowser genome={genome} variants={viewVariants} selected={selected} onSelect={onSelect} tracks={tracks} hidden={hiddenTracks} includeNonCoding={includeNonCoding} />}
             </motion.div>
             <motion.div custom={3} variants={panel} initial="hidden" animate="show"><VariantDetails variant={selected} onClose={() => setSelected(null)} /></motion.div>
           </div>

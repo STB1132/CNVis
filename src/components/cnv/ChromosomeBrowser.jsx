@@ -1,4 +1,4 @@
-import { useRef, useState, useEffect } from 'react';
+import { useRef, useState, useEffect, useMemo, memo } from 'react';
 import { Plus, Minus, Maximize2, ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
 import { GENOMES, formatPosition, parsePosition } from '@/lib/cnv';
 import { OFFICIAL_TRACKS, fetchOfficial, officialNeedsZoom } from '@/lib/officialTracks';
@@ -31,12 +31,14 @@ function ItemTooltip({ item, track, children }) {
 const CHRS = [...Array(22)].map((_, i) => String(i + 1)).concat('X', 'Y');
 const typeColor = t => t === 'deletion' ? 'bg-chart-1' : t === 'duplication' ? 'bg-chart-2' : 'bg-chart-4';
 
-export default function ChromosomeBrowser({ genome, variants, selected, onSelect, tracks, hidden = new Set(OFFICIAL_TRACKS.map(t => t.id)), includeNonCoding }) {
+function ChromosomeBrowser({ genome, variants, selected, onSelect, tracks, hidden = new Set(OFFICIAL_TRACKS.map(t => t.id)), includeNonCoding }) {
   const sizes = GENOMES[genome];
   const [chr, setChr] = useState(() => variants[0]?.chromosome || '1');
   const L = sizes[CHRS.indexOf(chr)];
   const [win, setWin] = useState({ start: 0, end: L });
   const [official, setOfficial] = useState({});
+  const [debouncedWin, setDebouncedWin] = useState(win);
+  useEffect(() => { const id = setTimeout(() => setDebouncedWin(win), 350); return () => clearTimeout(id); }, [win]);
   const [posInput, setPosInput] = useState('');
   const [posErr, setPosErr] = useState('');
   const rulerRef = useRef(null);
@@ -62,19 +64,20 @@ export default function ChromosomeBrowser({ genome, variants, selected, onSelect
     }
   }, [selected]);
 
-  // live-load enabled official tracks for the current view
+  // live-load enabled official tracks for the current view (debounced)
   const spanW = win.end - win.start;
   useEffect(() => {
     let cancelled = false;
+    const dSpan = debouncedWin.end - debouncedWin.start;
     OFFICIAL_TRACKS.forEach(async t => {
       if (hidden.has(t.id)) return;
-      if (officialNeedsZoom(spanW)) { setOfficial(d => ({ ...d, [t.id]: { features: [], loading: false, big: true } })); return; }
+      if (officialNeedsZoom(dSpan)) { setOfficial(d => ({ ...d, [t.id]: { features: [], loading: false, big: true } })); return; }
       setOfficial(d => ({ ...d, [t.id]: { features: [], loading: true, big: false } }));
-      try { const feats = await fetchOfficial(t, chr, win.start, win.end, genome, { includeNonCoding }); if (!cancelled) setOfficial(d => ({ ...d, [t.id]: { features: feats, loading: false, big: false } })); }
+      try { const feats = await fetchOfficial(t, chr, debouncedWin.start, debouncedWin.end, genome, { includeNonCoding }); if (!cancelled) setOfficial(d => ({ ...d, [t.id]: { features: feats, loading: false, big: false } })); }
       catch (e) { if (!cancelled) setOfficial(d => ({ ...d, [t.id]: { features: [], loading: false, error: e.message, big: false } })); }
     });
     return () => { cancelled = true; };
-  }, [chr, win.start, win.end, hidden, genome, includeNonCoding]);
+  }, [chr, debouncedWin, hidden, genome, includeNonCoding]);
 
   const clampWin = w => ({ start: Math.max(0, Math.round(w.start)), end: Math.min(L, Math.round(w.end)) });
   const allTracks = [
@@ -218,3 +221,5 @@ export default function ChromosomeBrowser({ genome, variants, selected, onSelect
     </div>
   );
 }
+
+export default memo(ChromosomeBrowser);
