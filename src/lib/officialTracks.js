@@ -13,17 +13,22 @@ const MAX_REGION = 5_000_000; // Ensembl overlap endpoint caps region size
 
 export const officialNeedsZoom = span => span > MAX_REGION;
 
-export async function fetchOfficial(track, chr, start, end, genome) {
+export async function fetchOfficial(track, chr, start, end, genome, opts = {}) {
   const host = genome === 'GRCh37' ? 'https://grch37.rest.ensembl.org' : 'https://rest.ensembl.org';
   const url = `${host}/overlap/region/human/${chr}:${start}-${end}?feature=${track.feature}`;
   const res = await fetch(url, { headers: { Accept: 'application/json' } });
   if (!res.ok) throw new Error(`Ensembl ${res.status}`);
   const json = await res.json();
-  return (Array.isArray(json) ? json : []).map(f => ({
+  let features = (Array.isArray(json) ? json : []).map(f => ({
     id: String(f.id || `${track.id}-${f.start}`),
     chromosome: chr,
     start: f.start,
     end: f.end,
     label: f.external_name || f.id || track.feature,
+    biotype: f.biotype,
   }));
+  if (track.feature === 'gene' && !opts.includeNonCoding) {
+    features = features.filter(f => f.biotype === 'protein_coding');
+  }
+  return features;
 }

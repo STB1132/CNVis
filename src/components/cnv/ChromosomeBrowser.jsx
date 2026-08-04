@@ -7,7 +7,7 @@ import CytobandIdeogram from '@/components/cnv/CytobandIdeogram';
 const CHRS = [...Array(22)].map((_, i) => String(i + 1)).concat('X', 'Y');
 const typeColor = t => t === 'deletion' ? 'bg-chart-1' : t === 'duplication' ? 'bg-chart-2' : 'bg-chart-4';
 
-export default function ChromosomeBrowser({ genome, variants, selected, onSelect, tracks, hidden = new Set(OFFICIAL_TRACKS.map(t => t.id)) }) {
+export default function ChromosomeBrowser({ genome, variants, selected, onSelect, tracks, hidden = new Set(OFFICIAL_TRACKS.map(t => t.id)), includeNonCoding }) {
   const sizes = GENOMES[genome];
   const [chr, setChr] = useState(() => variants[0]?.chromosome || '1');
   const L = sizes[CHRS.indexOf(chr)];
@@ -38,11 +38,11 @@ export default function ChromosomeBrowser({ genome, variants, selected, onSelect
       if (hidden.has(t.id)) return;
       if (officialNeedsZoom(spanW)) { setOfficial(d => ({ ...d, [t.id]: { features: [], loading: false, big: true } })); return; }
       setOfficial(d => ({ ...d, [t.id]: { features: [], loading: true, big: false } }));
-      try { const feats = await fetchOfficial(t, chr, win.start, win.end, genome); if (!cancelled) setOfficial(d => ({ ...d, [t.id]: { features: feats, loading: false, big: false } })); }
+      try { const feats = await fetchOfficial(t, chr, win.start, win.end, genome, { includeNonCoding }); if (!cancelled) setOfficial(d => ({ ...d, [t.id]: { features: feats, loading: false, big: false } })); }
       catch (e) { if (!cancelled) setOfficial(d => ({ ...d, [t.id]: { features: [], loading: false, error: e.message, big: false } })); }
     });
     return () => { cancelled = true; };
-  }, [chr, win.start, win.end, hidden, genome]);
+  }, [chr, win.start, win.end, hidden, genome, includeNonCoding]);
 
   const clampWin = w => ({ start: Math.max(0, Math.round(w.start)), end: Math.min(L, Math.round(w.end)) });
   const allTracks = [

@@ -42,7 +42,7 @@ export default function CytobandIdeogram({ genome, chr, chrLength, win, variants
   const vW = win ? Math.max((win.end - win.start) / span * 1000, 1) : 1000;
 
   return (
-    <div className="rounded-md bg-background">
+    <div className="rounded-md bg-background ring-1 ring-border shadow-sm">
       <div ref={wrapRef} onPointerDown={onDown} className={`relative h-6 w-full overflow-visible ${onPan ? 'cursor-grab active:cursor-grabbing' : ''}`}>
         <svg viewBox="0 0 1000 40" preserveAspectRatio="none" className="absolute inset-0 h-full w-full">
           <defs>

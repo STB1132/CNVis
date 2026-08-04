@@ -33,7 +33,7 @@ function Group({ title, defaultOpen = true, children }) {
   );
 }
 
-export default function TrackSidebar({ tracks, hidden, onToggle, onCreate, onRemove }) {
+export default function TrackSidebar({ tracks, hidden, onToggle, onCreate, onRemove, includeNonCoding, onToggleNonCoding }) {
   const [showForm, setShowForm] = useState(false);
   const [name, setName] = useState('');
   const [text, setText] = useState('');
@@ -55,7 +55,17 @@ export default function TrackSidebar({ tracks, hidden, onToggle, onCreate, onRem
         <span className="text-sm font-semibold">Tracks</span>
       </div>
       <Group title="Official tracks">
-        {official.map(t => <Row key={t.id} track={t} hidden={hidden.has(t.id)} onToggle={onToggle} />)}
+        {official.map(t => (
+          <div key={t.id}>
+            <Row track={t} hidden={hidden.has(t.id)} onToggle={onToggle} />
+            {t.id === 'off_gene' && !hidden.has(t.id) && (
+              <button onClick={onToggleNonCoding} className="ml-7 mb-1 mt-0.5 flex items-center gap-1 rounded-md border border-dashed border-chart-4/40 px-2 py-0.5 text-[10px] text-muted-foreground hover:bg-background">
+                {includeNonCoding ? <span className="h-1.5 w-1.5 rounded-full bg-chart-4" /> : <Plus size={10} />}
+                {includeNonCoding ? 'Including non-coding genes' : 'Include non-coding genes'}
+              </button>
+            )}
+          </div>
+        ))}
       </Group>
       <Group title="Variation">
         {variation.map(t => <Row key={t.id} track={t} hidden={hidden.has(t.id)} onToggle={onToggle} />)}
