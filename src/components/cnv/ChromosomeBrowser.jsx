@@ -155,10 +155,6 @@ function ChromosomeBrowser({ genome, variants, selected, onSelect, tracks, hidde
       {/* canvas */}
       <div className="mt-3 space-y-2 overflow-hidden rounded-lg border bg-muted/10 p-2.5">
         <div className="relative">
-          <svg className="pointer-events-none absolute inset-0 z-20" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-            <line x1="0" y1="61.11" x2={`${(win.start / L) * 100}`} y2="44.44" stroke="hsl(var(--primary))" strokeWidth="1" vectorEffect="non-scaling-stroke" strokeOpacity="0.5" />
-            <line x1="100" y1="61.11" x2={`${Math.min((win.end / L) * 100, 99.9)}`} y2="44.44" stroke="hsl(var(--primary))" strokeWidth="1" vectorEffect="non-scaling-stroke" strokeOpacity="0.5" />
-          </svg>
           <CytobandIdeogram genome={genome} chr={chr} chrLength={L} win={win} variants={variants.filter(v => v.chromosome === chr)} onPan={onPan} />
         {/* ruler / drag-select */}
         <div ref={rulerRef} onPointerDown={onRulerDown} className="relative h-7 cursor-crosshair touch-none overflow-hidden rounded-md border border-primary/30 bg-background">
@@ -185,23 +181,53 @@ function ChromosomeBrowser({ genome, variants, selected, onSelect, tracks, hidde
             <div key={track.id} className="border-b bg-muted/20">
               <div className="relative h-10 overflow-hidden">
                 {laneMarkers(track)}
-                <button onClick={() => toggleExpand(track.id)} className="absolute left-1 top-0.5 z-20 flex max-w-[50%] items-center gap-1 rounded bg-background/80 px-1.5 py-0.5 text-[10px] font-semibold text-foreground shadow-sm hover:bg-background" aria-expanded={isOpen}>
-                  <ChevronDown size={12} className={`shrink-0 transition-transform ${isOpen ? '' : '-rotate-90'}`} />
-                  <span className="truncate">{track.name}</span>
+                <button onClick={() => toggleExpand(track.id)} className="absolute right-1 top-0.5 z-20 flex max-w-[55%] items-center gap-1 rounded bg-background/80 px-1.5 py-0.5 text-[10px] font-semibold text-foreground shadow-sm hover:bg-background" aria-expanded={isOpen}>
                   {items.length > 0 && <span className="shrink-0 text-muted-foreground/70">({items.length})</span>}
+                  <span className="truncate">{track.name}</span>
+                  <ChevronDown size={12} className={`shrink-0 transition-transform ${isOpen ? '' : '-rotate-90'}`} />
                 </button>
               </div>
               {isOpen && (
-                <div className="max-h-40 overflow-y-auto border-t bg-background/40 px-2 py-1.5">
-                  {items.length === 0 ? (
-                    <p className="py-1 text-[10px] text-muted-foreground">No items in view.</p>
-                  ) : items.map(it => (
-                    <div key={it.id} className="flex items-center justify-between gap-2 border-b border-dashed py-0.5 last:border-0">
-                      <span className="min-w-0 truncate text-[10px] font-medium text-foreground">{it.label || TYPE_LABEL[it.type] || it.id}</span>
-                      <span className="shrink-0 font-mono text-[9px] text-muted-foreground">{formatPosition(Math.round(it.start))}–{formatPosition(Math.round(it.end))}</span>
-                    </div>
-                  ))}
-                </div>
+                track.type === 'variants' ? (
+                  <div className="border-t bg-background/40 px-2 py-2">
+                    {items.length === 0 ? (
+                      <p className="py-1 text-[10px] text-muted-foreground">No variants in view.</p>
+                    ) : (
+                      <>
+                        <div className="relative h-12 w-full overflow-hidden rounded bg-muted/30">
+                          {items.map(v => {
+                            const left = pct(Math.max(v.start, win.start));
+                            const width = Math.max(pct(Math.min(v.end, win.end)) - left, 0.5);
+                            return (
+                              <button key={v.id} onClick={() => onSelect(v)} onMouseEnter={e => onItemEnter(e, v, track)} onMouseMove={onItemMove} onMouseLeave={onItemLeave} className={`absolute top-1 bottom-1 min-w-[4px] rounded ${typeColor(v.type)} hover:brightness-110 ${selected?.id === v.id ? 'ring-2 ring-foreground' : ''}`} style={{ left: `${left}%`, width: `${width}%` }} title={v.label || TYPE_LABEL[v.type]}>
+                                {width > 6 && <span className="pointer-events-none absolute left-0 top-1 max-w-full truncate px-0.5 text-[9px] font-medium text-primary-foreground">{v.label || TYPE_LABEL[v.type]}</span>}
+                              </button>
+                            );
+                          })}
+                        </div>
+                        <div className="mt-1.5 space-y-0.5">
+                          {items.map(v => (
+                            <div key={v.id} className="flex items-center justify-between gap-2 border-b border-dashed py-0.5 last:border-0">
+                              <span className="flex min-w-0 items-center gap-1.5 truncate text-[10px] font-medium text-foreground"><span className={`h-2 w-2 shrink-0 rounded-sm ${typeColor(v.type)}`} />{v.label || TYPE_LABEL[v.type] || v.id}</span>
+                              <span className="shrink-0 font-mono text-[9px] text-muted-foreground">{formatPosition(Math.round(v.start))}–{formatPosition(Math.round(v.end))}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </>
+                    )}
+                  </div>
+                ) : (
+                  <div className="max-h-40 overflow-y-auto border-t bg-background/40 px-2 py-1.5">
+                    {items.length === 0 ? (
+                      <p className="py-1 text-[10px] text-muted-foreground">No items in view.</p>
+                    ) : items.map(it => (
+                      <div key={it.id} className="flex items-center justify-between gap-2 border-b border-dashed py-0.5 last:border-0">
+                        <span className="min-w-0 truncate text-[10px] font-medium text-foreground">{it.label || TYPE_LABEL[it.type] || it.id}</span>
+                        <span className="shrink-0 font-mono text-[9px] text-muted-foreground">{formatPosition(Math.round(it.start))}–{formatPosition(Math.round(it.end))}</span>
+                      </div>
+                    ))}
+                  </div>
+                )
               )}
             </div>
           );
