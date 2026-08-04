@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { motion } from 'framer-motion';
-import { Trash2, Loader2 } from 'lucide-react';
+import { Trash2, Loader2, Download } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { generateHandle } from '@/lib/handle';
 import AppHeader from '@/components/cnv/AppHeader';
@@ -11,6 +11,7 @@ import ChromosomeBrowser from '@/components/cnv/ChromosomeBrowser';
 import VariantDetails from '@/components/cnv/VariantDetails';
 import TrackSidebar from '@/components/cnv/TrackSidebar';
 import { OFFICIAL_TRACKS } from '@/lib/officialTracks';
+import { exportVariantsToCsv } from '@/lib/cnv';
 
 const panel = { hidden: { opacity: 0, y: 12 }, show: i => ({ opacity: 1, y: 0, transition: { duration: 0.25, ease: [0.22, 1, 0.36, 1], delay: 0.05 + i * 0.03 } }) };
 const TRACK_COLORS = ['bg-chart-2', 'bg-chart-4', 'bg-chart-5', 'bg-chart-3', 'bg-chart-1'];
@@ -90,7 +91,12 @@ export default function Home() {
                 <button role="tab" aria-selected={view === 'genome'} onClick={() => setView('genome')} className={`rounded-md px-3 py-1.5 font-medium transition ${view === 'genome' ? 'bg-card shadow-sm' : 'text-muted-foreground'}`}>Whole genome</button>
                 <button role="tab" aria-selected={view === 'chromosome'} onClick={() => setView('chromosome')} className={`rounded-md px-3 py-1.5 font-medium transition ${view === 'chromosome' ? 'bg-card shadow-sm' : 'text-muted-foreground'}`}>Chromosome browser</button>
               </div>
-              {variants.length > 0 && <button onClick={clear} className="flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground"><Trash2 size={14} />Clear all</button>}
+              {variants.length > 0 && (
+                <div className="flex items-center gap-2">
+                  <button onClick={() => exportVariantsToCsv(viewVariants)} className="flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground"><Download size={14} />Export Excel</button>
+                  <button onClick={clear} className="flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground"><Trash2 size={14} />Clear all</button>
+                </div>
+              )}
             </motion.div>
             <motion.div custom={2} variants={panel} initial="hidden" animate="show">
               {view === 'genome'

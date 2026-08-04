@@ -4,6 +4,21 @@ export const GENOMES = {
 };
 
 const cleanChr = (value) => String(value || '').replace(/^chr/i, '').toUpperCase();
+
+export function exportVariantsToCsv(variants, filename = 'cnv_variants.csv') {
+  const headers = ['Chromosome', 'Start', 'End', 'Type', 'Label', 'Source', 'Genome', 'Length_bp', 'Annotations'];
+  const rows = variants.map(v => {
+    const ann = typeof v.annotations === 'string' ? v.annotations : JSON.stringify(v.annotations || {});
+    const length = (v.end || 0) - (v.start || 0);
+    return [v.chromosome || '', v.start || '', v.end || '', v.type || '', v.label || '', v.source || '', v.genome || 'GRCh38', length, ann];
+  });
+  const csv = [headers, ...rows].map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
+  const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename; a.click();
+  URL.revokeObjectURL(url);
+};
 const inferType = (text) => /dup|gain/i.test(text) ? 'duplication' : /del|loss/i.test(text) ? 'deletion' : 'cnv';
 const infoObject = (info = '') => Object.fromEntries(info.split(';').filter(Boolean).map(item => {
   const [key, ...value] = item.split('=');
