@@ -2,6 +2,7 @@ import { useRef, useState, useEffect } from 'react';
 import { Plus, Minus, Maximize2, ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
 import { GENOMES, formatPosition, parsePosition } from '@/lib/cnv';
 import { OFFICIAL_TRACKS, fetchOfficial, officialNeedsZoom } from '@/lib/officialTracks';
+import CytobandIdeogram from '@/components/cnv/CytobandIdeogram';
 
 const CHRS = [...Array(22)].map((_, i) => String(i + 1)).concat('X', 'Y');
 const typeColor = t => t === 'deletion' ? 'bg-chart-1' : t === 'duplication' ? 'bg-chart-2' : 'bg-chart-4';
@@ -151,6 +152,7 @@ export default function ChromosomeBrowser({ genome, variants, selected, onSelect
 
       {/* canvas */}
       <div className="mt-3 overflow-hidden rounded-lg border bg-muted/10">
+        <CytobandIdeogram genome={genome} chr={chr} win={win} chrLength={L} />
         {/* ruler / drag-select */}
         <div ref={rulerRef} onPointerDown={onRulerDown} className="relative h-7 cursor-crosshair touch-none border-b bg-background">
           {ticks.map((t, i) => (
