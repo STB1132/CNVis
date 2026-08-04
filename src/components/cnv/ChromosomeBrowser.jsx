@@ -183,11 +183,13 @@ function ChromosomeBrowser({ genome, variants, selected, onSelect, tracks, hidde
           const isOpen = expanded.has(track.id);
           return (
             <div key={track.id} className="border-b bg-muted/20">
-              <div className="relative h-10 overflow-hidden">
-                <button onClick={() => toggleExpand(track.id)} className="absolute left-1 top-0.5 z-10 max-w-[40%] truncate rounded bg-background/70 px-1 text-[9px] font-medium text-muted-foreground hover:text-foreground" aria-expanded={isOpen}>
+              <div className="relative h-10 overflow-x-auto overflow-y-hidden">
+                <div className="relative h-full" style={{ minWidth: '2000px' }}>
+                  {laneMarkers(track)}
+                </div>
+                <button onClick={() => toggleExpand(track.id)} className="sticky left-1 top-0.5 z-10 max-w-[40%] truncate rounded bg-background/70 px-1 text-[9px] font-medium text-muted-foreground hover:text-foreground" aria-expanded={isOpen}>
                   {track.name}{items.length > 0 && <span className="ml-1 text-muted-foreground/70">({items.length})</span>}
                 </button>
-                {laneMarkers(track)}
               </div>
               {isOpen && (
                 <div className="max-h-40 overflow-y-auto border-t bg-background/40 px-2 py-1.5">
