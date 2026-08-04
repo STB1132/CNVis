@@ -79,7 +79,6 @@ export default function ChromosomeBrowser({ genome, variants, selected, onSelect
   const jump = (e) => { e.preventDefault(); try { const p = parsePosition(posInput); const len = sizes[CHRS.indexOf(p.chromosome)]; setChr(p.chromosome); setWin({ start: Math.max(0, p.start), end: Math.min(len, p.end) }); setPosErr(''); setPosInput(''); } catch (err) { setPosErr(err.message); } };
 
   const pct = pos => ((pos - win.start) / span) * 100;
-  const ticks = [0, 0.25, 0.5, 0.75, 1].map(f => Math.round(win.start + f * span));
 
   const laneMarkers = (track) => {
     if (track.type === 'official') {
@@ -136,12 +135,16 @@ export default function ChromosomeBrowser({ genome, variants, selected, onSelect
         <CytobandIdeogram genome={genome} chr={chr} chrLength={L} win={win} variants={variants.filter(v => v.chromosome === chr)} onPan={onPan} />
         {/* ruler / drag-select */}
         <div ref={rulerRef} onPointerDown={onRulerDown} className="relative h-7 cursor-crosshair touch-none rounded-md border border-border bg-background">
-          {ticks.map((t, i) => (
-            <div key={i} className="absolute top-0 bottom-0 flex flex-col items-center" style={{ left: `${i * 25}%` }}>
-              <div className="h-3 w-px bg-foreground/20" />
-              <span className="mt-0.5 text-[9px] font-mono text-muted-foreground">{formatPosition(t)}</span>
-            </div>
-          ))}
+          {[...Array(21)].map((_, i) => {
+            const frac = i * 5;
+            const major = frac % 25 === 0;
+            return (
+              <div key={i} className="absolute top-0 bottom-0 flex flex-col items-center" style={{ left: `${frac}%` }}>
+                <div className={major ? 'h-3 w-px bg-foreground/30' : 'h-1.5 w-px bg-foreground/15'} />
+                {major && <span className="mt-0.5 text-[9px] font-mono text-muted-foreground">{formatPosition(Math.round(win.start + (frac / 100) * span))}</span>}
+              </div>
+            );
+          })}
           {selRect && <div className="absolute inset-y-0 bg-primary/25 ring-1 ring-primary" style={{ left: `${selRect.left}px`, width: `${selRect.width}px` }} />}
         </div>
         {/* lanes */}
