@@ -18,7 +18,7 @@ export default function CytobandIdeogram({ genome, chr, chrLength }) {
     : `M ${R},0 L ${cmX - pw},0 Q ${cmX},0 ${cmX},${neckTop} Q ${cmX},0 ${cmX + pw},0 L ${1000 - R},0 A ${R},${R} 0 0 1 ${1000 - R},40 L ${cmX + pw},40 Q ${cmX},40 ${cmX},${neckBot} Q ${cmX},40 ${cmX - pw},40 L ${R},40 A ${R},${R} 0 0 1 ${R},0 Z`;
 
   return (
-    <div className="border-b bg-background">
+    <div className="rounded-md bg-background px-1">
       <div className="relative h-5 w-full">
         <svg viewBox="0 0 1000 40" preserveAspectRatio="none" className="absolute inset-0 h-full w-full">
           <defs>
