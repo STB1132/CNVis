@@ -1,5 +1,5 @@
 import { useRef, useState, useEffect } from 'react';
-import { Plus, Minus, Maximize2, ChevronLeft, ChevronRight, Loader2, ChevronDown } from 'lucide-react';
+import { Plus, Minus, Maximize2, ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
 import { GENOMES, formatPosition, parsePosition } from '@/lib/cnv';
 import { OFFICIAL_TRACKS, fetchOfficial, officialNeedsZoom } from '@/lib/officialTracks';
 import CytobandIdeogram from '@/components/cnv/CytobandIdeogram';
@@ -194,11 +194,10 @@ export default function ChromosomeBrowser({ genome, variants, selected, onSelect
           return (
             <div key={track.id} className="border-b bg-muted/20">
               <div className="relative h-10 overflow-hidden">
-                <span className="pointer-events-none absolute left-1 top-0.5 z-10 max-w-[40%] truncate rounded bg-background/70 px-1 text-[9px] font-medium text-muted-foreground">{track.name}</span>
-                {laneMarkers(track)}
-                <button onClick={() => toggleExpand(track.id)} aria-label={isOpen ? 'Collapse track' : 'Expand track'} className="absolute right-0.5 top-0.5 z-20 rounded bg-background/80 p-0.5 text-muted-foreground hover:text-foreground">
-                  <ChevronDown size={12} className={`transition ${isOpen ? 'rotate-180' : ''}`} />
+                <button onClick={() => toggleExpand(track.id)} className="absolute left-1 top-0.5 z-10 max-w-[40%] truncate rounded bg-background/70 px-1 text-[9px] font-medium text-muted-foreground hover:text-foreground" aria-expanded={isOpen}>
+                  {track.name}{items.length > 0 && <span className="ml-1 text-muted-foreground/70">({items.length})</span>}
                 </button>
+                {laneMarkers(track)}
               </div>
               {isOpen && (
                 <div className="max-h-40 overflow-y-auto border-t bg-background/40 px-2 py-1.5">
