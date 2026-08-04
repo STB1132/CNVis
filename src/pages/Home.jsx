@@ -79,7 +79,7 @@ export default function Home() {
         <div className={`grid items-start gap-5 ${inputOpen ? 'lg:grid-cols-[300px_1fr]' : 'lg:grid-cols-[2.5rem_1fr]'}`}>
           <motion.div custom={0} variants={panel} initial="hidden" animate="show" className="space-y-5">
             <InputPanel genome={genome} setGenome={setGenome} onAdd={addVariants} open={inputOpen} onToggle={() => setInputOpen(o => !o)} />
-            {inputOpen && <TrackSidebar tracks={trackList} hidden={hiddenTracks} onToggle={toggleTrack} onCreate={addTrack} onRemove={removeTrack} />}
+            {inputOpen && view === 'chromosome' && <TrackSidebar tracks={trackList} hidden={hiddenTracks} onToggle={toggleTrack} onCreate={addTrack} onRemove={removeTrack} />}
           </motion.div>
           <div className="space-y-5">
             <motion.div custom={1} variants={panel} initial="hidden" animate="show" className="flex min-h-9 flex-wrap items-center justify-between gap-3">
