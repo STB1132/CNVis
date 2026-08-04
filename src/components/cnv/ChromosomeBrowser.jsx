@@ -67,15 +67,6 @@ function ChromosomeBrowser({ genome, variants, selected, onSelect, tracks, hidde
   }, [chr, debouncedWin, hidden, genome, includeNonCoding]);
 
   const clampWin = w => ({ start: Math.max(0, Math.round(w.start)), end: Math.min(L, Math.round(w.end)) });
-  const onWheelPan = useCallback((e) => {
-    const delta = e.deltaX || e.deltaY;
-    if (!delta) return;
-    e.preventDefault();
-    const w = e.currentTarget.clientWidth || 1;
-    const sp = spanW || 1;
-    const shift = (delta / w) * sp;
-    setWin(clampWin({ start: win.start + shift, end: win.end + shift }));
-  }, [spanW, win.start, win.end, L]);
   const allTracks = [
     { id: '__variants__', name: 'CNV variants', color: 'bg-chart-2', type: 'variants', items: variants.filter(v => v.chromosome === chr) },
     ...tracks.map(t => ({ ...t, type: 'custom', items: t.items.filter(it => it.chromosome === chr) })),
@@ -162,7 +153,7 @@ function ChromosomeBrowser({ genome, variants, selected, onSelect, tracks, hidde
       </div>
 
       {/* canvas */}
-      <div onWheel={onWheelPan} className="mt-3 space-y-2 overflow-hidden rounded-lg border bg-muted/10 p-2.5">
+      <div className="mt-3 space-y-2 overflow-hidden rounded-lg border bg-muted/10 p-2.5">
         <div className="relative">
           <svg className="pointer-events-none absolute inset-0 z-20" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
             <line x1="0" y1="61.11" x2={`${(win.start / L) * 100}`} y2="44.44" stroke="hsl(var(--primary))" strokeWidth="1" vectorEffect="non-scaling-stroke" strokeOpacity="0.5" />
