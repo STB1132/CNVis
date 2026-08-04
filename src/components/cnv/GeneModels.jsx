@@ -21,7 +21,7 @@ async function fetchExons(chr, start, end, genome, signal) {
 
 const ROW_H = 20;
 const MAX_ROWS = 30;
-const LIST_LIMIT = 20;
+const LIST_LIMIT = 6;
 
 export default function GeneModels({ genes, win, genome, chr, track, query, onItemEnter, onItemMove, onItemLeave }) {
   const [exons, setExons] = useState(null);

@@ -5,7 +5,7 @@ import { formatPosition } from '@/lib/cnv';
 
 const ROW_H = 16;
 const MAX_ROWS = 25;
-const LIST_LIMIT = 20;
+const LIST_LIMIT = 6;
 
 export default function StackedItems({ items, win, track, query, colorFn, onSelect, selected, onItemEnter, onItemMove, onItemLeave, labelFn }) {
   const span = win.end - win.start || 1;
