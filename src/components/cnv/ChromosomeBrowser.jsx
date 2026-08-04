@@ -15,9 +15,7 @@ export default function ChromosomeBrowser({ genome, variants, selected, onSelect
   const [official, setOfficial] = useState({});
   const [posInput, setPosInput] = useState('');
   const [posErr, setPosErr] = useState('');
-  const trackRef = useRef(null);
   const rulerRef = useRef(null);
-  const drag = useRef(null);
   const sel = useRef(null);
   const [selRect, setSelRect] = useState(null);
 
@@ -57,16 +55,6 @@ export default function ChromosomeBrowser({ genome, variants, selected, onSelect
   const span = spanW || 1;
   const centerAtFraction = frac => { let c = win.start + frac * span; let s = c - span / 2; if (s < 0) s = 0; if (s + span > L) s = L - span; setWin(clampWin({ start: s, end: s + span })); };
 
-  const onMiniDown = (e) => {
-    const rect = trackRef.current.getBoundingClientRect();
-    const frac = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
-    centerAtFraction(frac);
-    drag.current = { x: e.clientX, start: win.start, rect };
-    const onMove = ev => { const dPos = ((ev.clientX - drag.current.x) / drag.current.rect.width) * L; let ns = drag.current.start + dPos; let ne = ns + span; if (ns < 0) { ns = 0; ne = span; } if (ne > L) { ne = L; ns = L - span; } setWin(clampWin({ start: ns, end: ne })); };
-    const onUp = () => { window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', onUp); drag.current = null; };
-    window.addEventListener('pointermove', onMove); window.addEventListener('pointerup', onUp);
-  };
-
   const onRulerDown = (e) => {
     const rect = rulerRef.current.getBoundingClientRect();
     const x0 = e.clientX - rect.left;
@@ -87,6 +75,7 @@ export default function ChromosomeBrowser({ genome, variants, selected, onSelect
   const zoom = f => { const c = (win.start + win.end) / 2; let ns = span * f; if (ns < 200) ns = 200; let s = c - ns / 2; let e = s + ns; if (s < 0) s = 0; if (e > L) { e = L; s = L - ns; } setWin(clampWin({ start: s, end: e })); };
   const move = dir => { const d = dir * span / 2; setWin(clampWin({ start: win.start + d, end: win.end + d })); };
   const reset = () => setWin({ start: 0, end: L });
+  const onPan = (newStart) => { const sp = win.end - win.start; setWin(clampWin({ start: newStart, end: newStart + sp })); };
   const jump = (e) => { e.preventDefault(); try { const p = parsePosition(posInput); const len = sizes[CHRS.indexOf(p.chromosome)]; setChr(p.chromosome); setWin({ start: Math.max(0, p.start), end: Math.min(len, p.end) }); setPosErr(''); setPosInput(''); } catch (err) { setPosErr(err.message); } };
 
   const pct = pos => ((pos - win.start) / span) * 100;
@@ -144,14 +133,7 @@ export default function ChromosomeBrowser({ genome, variants, selected, onSelect
 
       {/* canvas */}
       <div className="mt-3 space-y-2 overflow-hidden rounded-lg border bg-muted/10 p-2.5">
-        {/* variant position bar */}
-        <div ref={trackRef} onPointerDown={onMiniDown} className="relative h-5 cursor-pointer touch-none rounded-md bg-background px-1">
-          {variants.filter(v => v.chromosome === chr).map(v => (
-            <span key={v.id} title={v.label} className={`absolute top-1 h-2.5 min-w-[2px] rounded-sm ${typeColor(v.type)}`} style={{ left: `${(v.start / L) * 100}%`, width: `${Math.max((v.end - v.start) / L * 100, 0.3)}%` }} />
-          ))}
-          <span className="absolute inset-y-0 border-2 border-foreground/70 bg-foreground/5" style={{ left: `${(win.start / L) * 100}%`, width: `${(win.end - win.start) / L * 100}%` }} />
-        </div>
-        <CytobandIdeogram genome={genome} chr={chr} chrLength={L} />
+        <CytobandIdeogram genome={genome} chr={chr} chrLength={L} win={win} variants={variants.filter(v => v.chromosome === chr)} onPan={onPan} />
         {/* ruler / drag-select */}
         <div ref={rulerRef} onPointerDown={onRulerDown} className="relative h-7 cursor-crosshair touch-none rounded-md border border-border bg-background">
           {ticks.map((t, i) => (
