@@ -218,7 +218,7 @@ function ChromosomeBrowser({ genome, variants, selected, onSelect, tracks, hidde
           const items = trackItems(track);
           const isOpen = expanded.has(track.id);
           return (
-            <div key={track.id} className="border-b bg-muted/20">
+            <div key={track.id} className="border-b border-foreground/15 bg-muted/20">
               <div className="relative h-10 overflow-hidden">
                 {laneMarkers(track)}
                 <button onClick={() => toggleExpand(track.id)} className="absolute right-1 top-0.5 z-20 flex max-w-[55%] items-center gap-1 rounded bg-background/80 px-1.5 py-0.5 text-[10px] font-semibold text-foreground shadow-sm hover:bg-background" aria-expanded={isOpen}>
