@@ -14,7 +14,7 @@ import { OFFICIAL_TRACKS } from '@/lib/officialTracks';
 
 const panel = { hidden: { opacity: 0, y: 12 }, show: i => ({ opacity: 1, y: 0, transition: { duration: 0.25, ease: [0.22, 1, 0.36, 1], delay: 0.05 + i * 0.03 } }) };
 const TRACK_COLORS = ['bg-chart-2', 'bg-chart-4', 'bg-chart-5', 'bg-chart-3', 'bg-chart-1'];
-const MAX_VISIBLE = 6;
+const MAX_VISIBLE = 5;
 
 const parseAnn = s => { try { return JSON.parse(s || '{}'); } catch { return {}; } };
 const toRecord = v => ({ chromosome: v.chromosome, start: v.start, end: v.end, type: v.type, label: v.label || '', source: v.source || '', genome: v.genome || 'GRCh38', annotations: JSON.stringify(v.annotations || {}) });
