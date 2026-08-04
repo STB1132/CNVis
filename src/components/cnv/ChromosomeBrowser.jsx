@@ -132,10 +132,7 @@ export default function ChromosomeBrowser({ genome, variants, selected, onSelect
       </div>
 
       {/* canvas */}
-      <div className="mt-3 overflow-hidden rounded-lg border bg-muted/10 p-2.5">
-        <div className="relative space-y-2">
-          <span className="pointer-events-none absolute inset-y-0 z-20 w-px bg-primary/50" style={{ left: `${(win.start / L) * 100}%` }} />
-          <span className="pointer-events-none absolute inset-y-0 z-20 w-px bg-primary/50" style={{ left: `${Math.min((win.end / L) * 100, 99.9)}%` }} />
+      <div className="mt-3 space-y-2 overflow-hidden rounded-lg border bg-muted/10 p-2.5">
         <CytobandIdeogram genome={genome} chr={chr} chrLength={L} win={win} variants={variants.filter(v => v.chromosome === chr)} onPan={onPan} />
         {/* ruler / drag-select */}
         <div ref={rulerRef} onPointerDown={onRulerDown} className="relative h-7 cursor-crosshair touch-none rounded-md border border-border bg-background">
@@ -155,7 +152,6 @@ export default function ChromosomeBrowser({ genome, variants, selected, onSelect
             {laneMarkers(track)}
           </div>
         ))}
-        </div>
       </div>
     </div>
   );
