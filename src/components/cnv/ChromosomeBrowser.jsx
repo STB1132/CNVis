@@ -142,17 +142,16 @@ export default function ChromosomeBrowser({ genome, variants, selected, onSelect
         </div>
       </div>
 
-      {/* minimap */}
-      <div ref={trackRef} onPointerDown={onMiniDown} className="relative h-10 cursor-pointer touch-none rounded-lg bg-muted">
-        {variants.filter(v => v.chromosome === chr).map(v => (
-          <span key={v.id} title={v.label} className={`absolute top-1 h-2 min-w-[2px] rounded-sm ${typeColor(v.type)}`} style={{ left: `${(v.start / L) * 100}%`, width: `${Math.max((v.end - v.start) / L * 100, 0.3)}%` }} />
-        ))}
-        <span className="absolute inset-y-0 border-2 border-foreground/70 rounded-md bg-foreground/5" style={{ left: `${(win.start / L) * 100}%`, width: `${(win.end - win.start) / L * 100}%` }} />
-      </div>
-
       {/* canvas */}
       <div className="mt-3 overflow-hidden rounded-lg border bg-muted/10">
-        <CytobandIdeogram genome={genome} chr={chr} win={win} chrLength={L} />
+        {/* variant position bar */}
+        <div ref={trackRef} onPointerDown={onMiniDown} className="relative h-5 cursor-pointer touch-none border-b bg-background">
+          {variants.filter(v => v.chromosome === chr).map(v => (
+            <span key={v.id} title={v.label} className={`absolute top-1 h-2.5 min-w-[2px] rounded-sm ${typeColor(v.type)}`} style={{ left: `${(v.start / L) * 100}%`, width: `${Math.max((v.end - v.start) / L * 100, 0.3)}%` }} />
+          ))}
+          <span className="absolute inset-y-0 border-2 border-foreground/70 bg-foreground/5" style={{ left: `${(win.start / L) * 100}%`, width: `${(win.end - win.start) / L * 100}%` }} />
+        </div>
+        <CytobandIdeogram genome={genome} chr={chr} chrLength={L} />
         {/* ruler / drag-select */}
         <div ref={rulerRef} onPointerDown={onRulerDown} className="relative h-7 cursor-crosshair touch-none border-b bg-background">
           {ticks.map((t, i) => (

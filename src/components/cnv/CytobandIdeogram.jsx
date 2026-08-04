@@ -7,21 +7,33 @@ const STAIN = {
   gvar: '#cc0000', acen: '#cc0000', stalk: '#a6a6a6'
 };
 
-export default function CytobandIdeogram({ genome, chr, win, chrLength }) {
+export default function CytobandIdeogram({ genome, chr, chrLength }) {
   const bands = (DATA[genome] && DATA[genome][chr]) || [];
   const span = chrLength || 1;
-  const viewLeft = (win.start / span) * 100;
-  const viewWidth = Math.max(((win.end - win.start) / span) * 100, 0.3);
+  const acen = bands.find(b => b[3] === 'acen');
+  const cmX = acen ? ((acen[0] + acen[1]) / 2 / span) * 1000 : null;
+  const R = 18, pw = 22, neckTop = 15, neckBot = 25;
+  const bodyPath = cmX === null
+    ? `M ${R},0 L ${1000 - R},0 A ${R},${R} 0 0 1 ${1000 - R},40 L ${R},40 A ${R},${R} 0 0 1 ${R},0 Z`
+    : `M ${R},0 L ${cmX - pw},0 Q ${cmX},0 ${cmX},${neckTop} Q ${cmX},0 ${cmX + pw},0 L ${1000 - R},0 A ${R},${R} 0 0 1 ${1000 - R},40 L ${cmX + pw},40 Q ${cmX},40 ${cmX},${neckBot} Q ${cmX},40 ${cmX - pw},40 L ${R},40 A ${R},${R} 0 0 1 ${R},0 Z`;
+
   return (
     <div className="border-b bg-background">
-      <div className="relative h-4 w-full overflow-hidden border-x border-border">
-        {bands.map((b, i) => {
-          const left = (b[0] / span) * 100;
-          const width = Math.max(((b[1] - b[0]) / span) * 100, 0.1);
-          const color = STAIN[b[3]] || '#cccccc';
-          return <div key={i} title={`${b[2]} · ${b[3]}`} className="absolute top-0 bottom-0 border-r border-background" style={{ left: `${left}%`, width: `${width}%`, background: color }} />;
-        })}
-        <div className="pointer-events-none absolute inset-y-0 border-2 border-red-500 bg-red-500/10" style={{ left: `${viewLeft}%`, width: `${viewWidth}%` }} />
+      <div className="relative h-5 w-full">
+        <svg viewBox="0 0 1000 40" preserveAspectRatio="none" className="absolute inset-0 h-full w-full">
+          <defs>
+            <clipPath id={`chrclip-${chr}`}>
+              <path d={bodyPath} />
+            </clipPath>
+          </defs>
+          <g clipPath={`url(#chrclip-${chr})`}>
+            <rect x="0" y="0" width="1000" height="40" fill="#ffffff" />
+            {bands.map((b, i) => (
+              <rect key={i} x={(b[0] / span) * 1000} y="0" width={Math.max(((b[1] - b[0]) / span) * 1000, 0.1)} height="40" fill={STAIN[b[3]] || '#cccccc'} />
+            ))}
+          </g>
+          <path d={bodyPath} fill="none" stroke="hsl(var(--border))" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
+        </svg>
       </div>
       <div className="relative h-3 w-full overflow-hidden">
         {bands.map((b, i) => {
