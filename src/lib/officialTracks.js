@@ -16,7 +16,7 @@ export const officialNeedsZoom = span => span > MAX_REGION;
 export async function fetchOfficial(track, chr, start, end, genome, opts = {}) {
   const host = genome === 'GRCh37' ? 'https://grch37.rest.ensembl.org' : 'https://rest.ensembl.org';
   const url = `${host}/overlap/region/human/${chr}:${start}-${end}?feature=${track.feature}`;
-  const res = await fetch(url, { headers: { Accept: 'application/json' } });
+  const res = await fetch(url, { headers: { Accept: 'application/json' }, signal: opts.signal });
   if (!res.ok) throw new Error(`Ensembl ${res.status}`);
   const json = await res.json();
   let features = (Array.isArray(json) ? json : []).map(f => ({

@@ -56,16 +56,16 @@ function ChromosomeBrowser({ genome, variants, selected, onSelect, tracks, hidde
   // live-load enabled official tracks for the current view (debounced)
   const spanW = win.end - win.start;
   useEffect(() => {
-    let cancelled = false;
+    const ctrl = new AbortController();
     const dSpan = debouncedWin.end - debouncedWin.start;
     OFFICIAL_TRACKS.forEach(async t => {
       if (hidden.has(t.id)) return;
       if (officialNeedsZoom(dSpan)) { setOfficial(d => ({ ...d, [t.id]: { features: [], loading: false, big: true } })); return; }
       setOfficial(d => ({ ...d, [t.id]: { features: [], loading: true, big: false } }));
-      try { const feats = await fetchOfficial(t, chr, debouncedWin.start, debouncedWin.end, genome, { includeNonCoding }); if (!cancelled) setOfficial(d => ({ ...d, [t.id]: { features: feats, loading: false, big: false } })); }
-      catch (e) { if (!cancelled) setOfficial(d => ({ ...d, [t.id]: { features: [], loading: false, error: e.message, big: false } })); }
+      try { const feats = await fetchOfficial(t, chr, debouncedWin.start, debouncedWin.end, genome, { includeNonCoding, signal: ctrl.signal }); setOfficial(d => ({ ...d, [t.id]: { features: feats, loading: false, big: false } })); }
+      catch (e) { if (e.name === 'AbortError') return; setOfficial(d => ({ ...d, [t.id]: { features: [], loading: false, error: e.message, big: false } })); }
     });
-    return () => { cancelled = true; };
+    return () => { ctrl.abort(); };
   }, [chr, debouncedWin, hidden, genome, includeNonCoding]);
 
   const clampWin = w => ({ start: Math.max(0, Math.round(w.start)), end: Math.min(L, Math.round(w.end)) });

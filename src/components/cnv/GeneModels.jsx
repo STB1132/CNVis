@@ -1,14 +1,14 @@
 import { useState, useEffect, useMemo } from 'react';
-import { Loader2 } from 'lucide-react';
+import { Loader2, Search, X } from 'lucide-react';
 import { packRows } from '@/lib/stacking';
 import { formatPosition } from '@/lib/cnv';
 
 const HOSTS = { GRCh38: 'https://rest.ensembl.org', GRCh37: 'https://grch37.rest.ensembl.org' };
 
-async function fetchExons(chr, start, end, genome) {
+async function fetchExons(chr, start, end, genome, signal) {
   const host = HOSTS[genome] || HOSTS.GRCh38;
   const url = `${host}/overlap/region/human/${chr}:${start}-${end}?feature=exon`;
-  const res = await fetch(url, { headers: { Accept: 'application/json' } });
+  const res = await fetch(url, { headers: { Accept: 'application/json' }, signal });
   if (!res.ok) throw new Error(`Ensembl ${res.status}`);
   const json = await res.json();
   return (Array.isArray(json) ? json : []).map(e => ({
@@ -21,6 +21,7 @@ async function fetchExons(chr, start, end, genome) {
 
 const ROW_H = 20;
 const MAX_ROWS = 30;
+const LIST_LIMIT = 20;
 
 export default function GeneModels({ genes, win, genome, chr, track, query, onItemEnter, onItemMove, onItemLeave }) {
   const [exons, setExons] = useState(null);
@@ -30,19 +31,26 @@ export default function GeneModels({ genes, win, genome, chr, track, query, onIt
   useEffect(() => { const id = setTimeout(() => setDebounced(win), 400); return () => clearTimeout(id); }, [win]);
 
   useEffect(() => {
-    let cancelled = false;
+    const ctrl = new AbortController();
     if (!genes || genes.length === 0) { setExons([]); return; }
     setLoading(true); setError('');
-    fetchExons(chr, debounced.start, debounced.end, genome)
-      .then(ex => { if (!cancelled) { setExons(ex); setLoading(false); } })
-      .catch(e => { if (!cancelled) { setError(e.message); setLoading(false); } });
-    return () => { cancelled = true; };
+    fetchExons(chr, debounced.start, debounced.end, genome, ctrl.signal)
+      .then(ex => { setExons(ex); setLoading(false); })
+      .catch(e => { if (e.name === 'AbortError') return; setError(e.message); setLoading(false); });
+    return () => { ctrl.abort(); };
   }, [chr, debounced.start, debounced.end, genome, genes.length]);
 
   const span = win.end - win.start || 1;
   const pct = pos => ((pos - win.start) / span) * 100;
   const ql = (query || '').toLowerCase();
   const hl = it => ql ? ((it.label || '').toLowerCase().includes(ql) ? 'ring-2 ring-amber-400 z-10' : 'opacity-30') : '';
+
+  const [localQuery, setLocalQuery] = useState('');
+  const lql = localQuery.trim().toLowerCase();
+  const listGenes = useMemo(() => {
+    if (!lql) return genes;
+    return genes.filter(g => (g.label || g.id || '').toLowerCase().includes(lql));
+  }, [genes, lql]);
 
   const models = useMemo(() => {
     const byGene = new Map();
@@ -92,14 +100,21 @@ export default function GeneModels({ genes, win, genome, chr, track, query, onIt
         })}
       </div>
       {capped && <p className="mt-1 text-[10px] text-muted-foreground">Showing {MAX_ROWS} of {rowCount} rows to keep things responsive.</p>}
-      <div className="mt-4 space-y-0.5">
-        {genes.slice(0, 50).map(g => (
-          <div key={g.id} className="flex items-center justify-between gap-2 border-b border-dashed py-0.5 last:border-0">
-            <span className="min-w-0 truncate text-[10px] font-medium text-foreground">{g.label || g.id}</span>
-            <span className="shrink-0 font-mono text-[9px] text-muted-foreground">{formatPosition(Math.round(g.start))}–{formatPosition(Math.round(g.end))}</span>
-          </div>
-        ))}
-        {genes.length > 50 && <p className="py-0.5 text-[10px] text-muted-foreground">+{genes.length - 50} more…</p>}
+      <div className="mt-4 space-y-1">
+        <div className="relative">
+          <Search size={12} className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground" />
+          <input value={localQuery} onChange={e => setLocalQuery(e.target.value)} placeholder="Filter this track…" className="w-full rounded-md border bg-background py-1 pl-7 pr-6 text-[11px] outline-none focus:ring-1 focus:ring-primary" aria-label="Filter this track" />
+          {localQuery && <button onClick={() => setLocalQuery('')} className="absolute right-1.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground" aria-label="Clear filter"><X size={11} /></button>}
+        </div>
+        <div className="space-y-0.5">
+          {listGenes.slice(0, LIST_LIMIT).map(g => (
+            <div key={g.id} className="flex items-center justify-between gap-2 border-b border-dashed py-0.5 last:border-0">
+              <span className="min-w-0 truncate text-[10px] font-medium text-foreground">{g.label || g.id}</span>
+              <span className="shrink-0 font-mono text-[9px] text-muted-foreground">{formatPosition(Math.round(g.start))}–{formatPosition(Math.round(g.end))}</span>
+            </div>
+          ))}
+          {listGenes.length > LIST_LIMIT && <p className="py-0.5 text-[10px] text-muted-foreground">+{listGenes.length - LIST_LIMIT} more…</p>}
+        </div>
       </div>
     </div>
   );

@@ -1,14 +1,24 @@
+import { useState, useMemo } from 'react';
+import { Search, X } from 'lucide-react';
 import { packRows } from '@/lib/stacking';
 import { formatPosition } from '@/lib/cnv';
 
 const ROW_H = 16;
 const MAX_ROWS = 25;
+const LIST_LIMIT = 20;
 
 export default function StackedItems({ items, win, track, query, colorFn, onSelect, selected, onItemEnter, onItemMove, onItemLeave, labelFn }) {
   const span = win.end - win.start || 1;
   const pct = pos => ((pos - win.start) / span) * 100;
   const ql = (query || '').toLowerCase();
   const hl = it => ql ? ((it.label || '').toLowerCase().includes(ql) ? 'ring-2 ring-amber-400 z-10' : 'opacity-30') : '';
+
+  const [localQuery, setLocalQuery] = useState('');
+  const lql = localQuery.trim().toLowerCase();
+  const listItems = useMemo(() => {
+    if (!lql) return items;
+    return items.filter(it => (labelFn(it) || it.id || '').toLowerCase().includes(lql));
+  }, [items, lql, labelFn]);
 
   if (!items || items.length === 0) return <p className="py-2 text-[10px] text-muted-foreground">No items in view.</p>;
 
@@ -32,14 +42,21 @@ export default function StackedItems({ items, win, track, query, colorFn, onSele
         })}
       </div>
       {capped && <p className="mt-1 text-[10px] text-muted-foreground">Showing {MAX_ROWS} of {rowCount} rows to keep things responsive.</p>}
-      <div className="mt-2 space-y-0.5">
-        {items.slice(0, 50).map(it => (
-          <div key={it.id} className="flex items-center justify-between gap-2 border-b border-dashed py-0.5 last:border-0">
-            <span className="flex min-w-0 items-center gap-1.5 truncate text-[10px] font-medium text-foreground"><span className={`h-2 w-2 shrink-0 rounded-sm ${colorFn(it)}`} />{labelFn(it) || it.id}</span>
-            <span className="shrink-0 font-mono text-[9px] text-muted-foreground">{formatPosition(Math.round(it.start))}–{formatPosition(Math.round(it.end))}</span>
-          </div>
-        ))}
-        {items.length > 50 && <p className="py-0.5 text-[10px] text-muted-foreground">+{items.length - 50} more…</p>}
+      <div className="mt-2 space-y-1">
+        <div className="relative">
+          <Search size={12} className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground" />
+          <input value={localQuery} onChange={e => setLocalQuery(e.target.value)} placeholder="Filter this track…" className="w-full rounded-md border bg-background py-1 pl-7 pr-6 text-[11px] outline-none focus:ring-1 focus:ring-primary" aria-label="Filter this track" />
+          {localQuery && <button onClick={() => setLocalQuery('')} className="absolute right-1.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground" aria-label="Clear filter"><X size={11} /></button>}
+        </div>
+        <div className="space-y-0.5">
+          {listItems.slice(0, LIST_LIMIT).map(it => (
+            <div key={it.id} className="flex items-center justify-between gap-2 border-b border-dashed py-0.5 last:border-0">
+              <span className="flex min-w-0 items-center gap-1.5 truncate text-[10px] font-medium text-foreground"><span className={`h-2 w-2 shrink-0 rounded-sm ${colorFn(it)}`} />{labelFn(it) || it.id}</span>
+              <span className="shrink-0 font-mono text-[9px] text-muted-foreground">{formatPosition(Math.round(it.start))}–{formatPosition(Math.round(it.end))}</span>
+            </div>
+          ))}
+          {listItems.length > LIST_LIMIT && <p className="py-0.5 text-[10px] text-muted-foreground">+{listItems.length - LIST_LIMIT} more…</p>}
+        </div>
       </div>
     </div>
   );
