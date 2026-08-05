@@ -4,7 +4,6 @@ import { GENOMES, formatPosition, parsePosition } from '@/lib/cnv';
 import { OFFICIAL_TRACKS, fetchOfficial, officialNeedsZoom } from '@/lib/officialTracks';
 import { preloadGenes } from '@/lib/localGenes';
 import CytobandIdeogram from '@/components/cnv/CytobandIdeogram';
-import GeneModels from '@/components/cnv/GeneModels';
 import StackedItems from '@/components/cnv/StackedItems';
 
 const TYPE_LABEL = { deletion: 'Deletion', duplication: 'Duplication', cnv: 'CNV' };
@@ -230,15 +229,9 @@ function ChromosomeBrowser({ genome, variants, selected, onSelect, tracks, hidde
                 </button>
               </div>
               {isOpen && (
-                track.id === 'off_gene' ? (
-                  <div className="border-t bg-background/40 px-2 py-2">
-                    <GeneModels genes={items} win={win} genome={genome} chr={chr} track={track} query={dQuery} onItemEnter={onItemEnter} onItemMove={onItemMove} onItemLeave={onItemLeave} />
-                  </div>
-                ) : (
-                  <div className="border-t bg-background/40 px-2 py-2">
-                    <StackedItems items={items} win={win} track={track} query={dQuery} colorFn={track.type === 'variants' ? v => typeColor(v.type) : () => track.color} onSelect={track.type === 'variants' ? onSelect : undefined} selected={selected} onItemEnter={onItemEnter} onItemMove={onItemMove} onItemLeave={onItemLeave} labelFn={it => it.label || TYPE_LABEL[it.type] || it.id} />
-                  </div>
-                )
+                <div className="border-t bg-background/40 px-2 py-2">
+                  <StackedItems items={items} win={win} track={track} query={dQuery} colorFn={track.type === 'variants' ? v => typeColor(v.type) : () => track.color} onSelect={track.type === 'variants' ? onSelect : undefined} selected={selected} onItemEnter={onItemEnter} onItemMove={onItemMove} onItemLeave={onItemLeave} labelFn={it => it.label || TYPE_LABEL[it.type] || it.id} />
+                </div>
               )}
             </div>
           );
