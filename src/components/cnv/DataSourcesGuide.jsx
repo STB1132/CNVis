@@ -112,30 +112,39 @@ function SourceCard({ source }) {
   );
 }
 
-export default function DataSourcesGuide() {
+function Section({ icon: Icon, title, subtitle, color, children }) {
   return (
-    <motion.div variants={item} className="mt-12">
-      <div className="mt-4 grid gap-3 sm:grid-cols-2">
-        {DATA_SOURCES.map(source => (
-          <SourceCard key={source.title} source={source} />
-        ))}
+    <section>
+      <div className="mb-2.5 flex items-center gap-2">
+        <span className={`flex h-7 w-7 items-center justify-center rounded-lg bg-muted ${color}`}><Icon size={15} /></span>
+        <div>
+          <h2 className="text-sm font-semibold leading-tight">{title}</h2>
+          <p className="text-[11px] text-muted-foreground">{subtitle}</p>
+        </div>
       </div>
+      <div className="grid gap-3 sm:grid-cols-2">{children}</div>
+    </section>
+  );
+}
 
-      <motion.div variants={item} className="mt-6 rounded-xl border border-dashed bg-muted/30 p-4">
-        <h3 className="text-sm font-semibold">Data source toggle: Local vs. Live</h3>
-        <p className="mt-1 text-xs leading-5 text-muted-foreground">
-          The gene track is always served from local files (instant). For exon, regulatory, ClinVar, and dbVar tracks, you can switch between
-          <span className="font-medium text-foreground"> Local (cached)</span> — serves from IndexedDB if a region was previously fetched — and
-          <span className="font-medium text-foreground"> Live (API)</span> — always fetches fresh from Ensembl. The current version of each track
-          is displayed in the sidebar next to its name.
-        </p>
-      </motion.div>
+export default function DataSourcesGuide() {
+  const staticSources = DATA_SOURCES.filter(s => s.type === 'local');
+  const liveSources = DATA_SOURCES.filter(s => s.type === 'live+cache');
+  const userSources = DATA_SOURCES.filter(s => s.type === 'user');
 
-      <motion.div variants={item} className="mt-4 flex flex-wrap items-center gap-3 text-[10px] text-muted-foreground">
-        <span className="flex items-center gap-1"><HardDrive size={11} className="text-chart-4" /> Static local file</span>
-        <span className="flex items-center gap-1"><Wifi size={11} className="text-chart-2" /> Live API + IndexedDB cache</span>
-        <span className="flex items-center gap-1"><Database size={11} className="text-chart-3" /> Your private data</span>
-      </motion.div>
+  return (
+    <motion.div variants={item} className="mt-8 space-y-8">
+      <Section icon={HardDrive} title="Static local data" subtitle="Bundled with the app — instant, offline-ready, no network call." color="text-chart-4">
+        {staticSources.map(source => <SourceCard key={source.title} source={source} />)}
+      </Section>
+
+      <Section icon={Wifi} title="Live API + cache" subtitle="Fetched on demand from Ensembl, then cached in IndexedDB for repeat visits." color="text-chart-2">
+        {liveSources.map(source => <SourceCard key={source.title} source={source} />)}
+      </Section>
+
+      <Section icon={Database} title="Your private data" subtitle="Stored in your account — only you can read or modify it." color="text-chart-3">
+        {userSources.map(source => <SourceCard key={source.title} source={source} />)}
+      </Section>
     </motion.div>
   );
 }
