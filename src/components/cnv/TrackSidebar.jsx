@@ -89,7 +89,7 @@ export default function TrackSidebar({ tracks, hidden, onToggle, onCreate, onRem
         </div>
         <div role="radiogroup" aria-label="Data source" className="flex rounded-md border p-0.5 text-[11px]">
           <button role="radio" aria-checked={dataSource === 'local'} onClick={() => onToggleDataSource('local')} className={`flex-1 rounded px-2 py-1 font-medium transition ${dataSource === 'local' ? 'bg-chart-4 text-primary-foreground shadow-sm' : 'text-muted-foreground hover:bg-muted'}`}>
-            Local (cached)
+            Local (files)
           </button>
           <button role="radio" aria-checked={dataSource === 'live'} onClick={() => onToggleDataSource('live')} className={`flex-1 rounded px-2 py-1 font-medium transition ${dataSource === 'live' ? 'bg-chart-2 text-primary-foreground shadow-sm' : 'text-muted-foreground hover:bg-muted'}`}>
             Live (API)
@@ -97,7 +97,7 @@ export default function TrackSidebar({ tracks, hidden, onToggle, onCreate, onRem
         </div>
         <p className="mt-1 text-[9px] leading-3 text-muted-foreground">
           {dataSource === 'local'
-            ? 'Cached locally after first fetch — instant navigation on repeat visits.'
+            ? 'Static JSON files bundled with the app — instant, offline-ready.'
             : 'Always fetches fresh data from Ensembl — slower but always current.'}
         </p>
       </div>
@@ -135,7 +135,7 @@ export default function TrackSidebar({ tracks, hidden, onToggle, onCreate, onRem
           <button onClick={() => setShowForm(true)} className="mt-1 flex w-full items-center gap-1 rounded-md border border-dashed px-2 py-1.5 text-xs text-muted-foreground hover:bg-background"><Plus size={12} />Add track</button>
         )}
       </Group>
-      <p className="mt-2 px-1 text-[10px] leading-3 text-muted-foreground">Gene data is stored locally (Ensembl BioMart r112). Other official tracks are cached locally after first fetch. Zoom in (≤5 Mb) to populate them.</p>
+      <p className="mt-2 px-1 text-[10px] leading-3 text-muted-foreground">All tracks use static local files (Ensembl r112). In Live mode, data is fetched fresh from the Ensembl REST API. Zoom in (≤5 Mb) to populate them.</p>
       {atLimit && <p className="mt-1 rounded-md bg-amber-100 px-2 py-1 text-[10px] font-medium leading-3 text-amber-800">Too many tracks — the track limit is to avoid unnecessary noise on the variant analysis.</p>}
     </div>
   );
