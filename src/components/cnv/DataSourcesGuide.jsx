@@ -19,7 +19,7 @@ const DATA_SOURCES = [
     source: 'Ensembl REST API',
     versions: 'Ensembl REST API r112',
     how: 'Fetched live from the /overlap/region/human endpoint (feature=exon). Results are cached permanently in IndexedDB on first fetch, so repeat visits to the same region are instant. Requires zoom ≤ 5 Mb.',
-    url: 'https://rest.ensembl.org/documentation/info/overlap',
+    url: 'https://rest.ensembl.org/documentation/info/overlap_region',
     type: 'live+cache',
   },
   {
@@ -28,7 +28,7 @@ const DATA_SOURCES = [
     source: 'Ensembl REST API',
     versions: 'Ensembl REST API r112',
     how: 'Fetched live from the /overlap/region/human endpoint (feature=regulatory). Includes promoters, enhancers, and other regulatory elements. Cached in IndexedDB after first fetch.',
-    url: 'https://rest.ensembl.org/documentation/info/overlap',
+    url: 'https://rest.ensembl.org/documentation/info/overlap_region',
     type: 'live+cache',
   },
   {
@@ -37,7 +37,7 @@ const DATA_SOURCES = [
     source: 'Ensembl REST API (NCBI ClinVar)',
     versions: 'Ensembl REST API r112',
     how: 'Fetched live from the /overlap/region/human endpoint (feature=variation). Clinically significant sequence variants curated by NCBI ClinVar. Cached in IndexedDB after first fetch.',
-    url: 'https://rest.ensembl.org/documentation/info/overlap',
+    url: 'https://rest.ensembl.org/documentation/info/overlap_region',
     type: 'live+cache',
   },
   {
@@ -46,7 +46,7 @@ const DATA_SOURCES = [
     source: 'Ensembl REST API (dbVar)',
     versions: 'Ensembl REST API r112',
     how: 'Fetched live from the /overlap/region/human endpoint (feature=structural_variation). Structural variants and CNVs curated by dbVar. Cached in IndexedDB after first fetch.',
-    url: 'https://rest.ensembl.org/documentation/info/overlap',
+    url: 'https://rest.ensembl.org/documentation/info/overlap_region',
     type: 'live+cache',
   },
   {
@@ -55,7 +55,7 @@ const DATA_SOURCES = [
     source: 'UCSC Genome Browser — cytoBand table',
     versions: 'GRCh38/hg38 · GRCh37/hg19',
     how: 'Cytoband definitions (coordinates, names, and Giemsa stain types) are stored as static JSON files (src/data/cytoband_GRCh38.json and cytoband_GRCh37.json). Rendered as an ideogram above the chromosome browser — no network call needed.',
-    url: 'https://genome.ucsc.edu/cgi-bin/hgTables',
+    url: 'https://genome.ucsc.edu/cgi-bin/hgTrackUi?db=hg38&g=cytoBand',
     type: 'local',
   },
   {
@@ -64,7 +64,7 @@ const DATA_SOURCES = [
     source: 'Ensembl / Genome Reference Consortium',
     versions: 'GRCh38 (248,956,422 bp for chr1) · GRCh37 (249,250,621 bp for chr1)',
     how: 'Hard-coded base-pair lengths for all 24 chromosomes (1–22, X, Y) for each genome build. Used to scale the whole-genome overview and the chromosome browser ruler.',
-    url: 'https://www.ensembl.org/info/website/upload/genomes.html',
+    url: 'https://www.ensembl.org/Homo_sapiens/Info/Index',
     type: 'local',
   },
   {
