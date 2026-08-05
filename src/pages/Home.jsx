@@ -42,7 +42,7 @@ export default function Home() {
         if (!me?.handle) {
           try { await base44.auth.updateMe({ handle: generateHandle() }); } catch {}
         }
-        const [vRecs, tRecs] = await Promise.all([base44.entities.Variant.list('-created_date'), base44.entities.Track.list('-created_date')]);
+        const [vRecs, tRecs] = await Promise.all([base44.entities.Variant.list('-created_date', 500), base44.entities.Track.list('-created_date', 500)]);
         setVariants(vRecs.map(toVariant));
         setTracks(tRecs.map(toTrack));
       } catch {}
