@@ -10,7 +10,7 @@ function trackMeta(track) {
 }
 
 function Row({ track, hidden, onToggle, onRemove }) {
-  const count = track.type === 'official' ? 'live' : track.items ? `${track.items.length} feat${track.items.length === 1 ? '' : 's'}` : '';
+  const count = track.type === 'official' ? (track.feature === 'gene' ? 'local' : 'live') : track.items ? `${track.items.length} feat${track.items.length === 1 ? '' : 's'}` : '';
   const meta = trackMeta(track);
   return (
     <TooltipProvider delayDuration={200}>
@@ -108,7 +108,7 @@ export default function TrackSidebar({ tracks, hidden, onToggle, onCreate, onRem
           <button onClick={() => setShowForm(true)} className="mt-1 flex w-full items-center gap-1 rounded-md border border-dashed px-2 py-1.5 text-xs text-muted-foreground hover:bg-background"><Plus size={12} />Add track</button>
         )}
       </Group>
-      <p className="mt-2 px-1 text-[10px] leading-3 text-muted-foreground">Official tracks load live from Ensembl — zoom in (≤5 Mb) to populate them.</p>
+      <p className="mt-2 px-1 text-[10px] leading-3 text-muted-foreground">Gene data is stored locally (Ensembl BioMart r112). Other tracks load live from Ensembl — zoom in (≤5 Mb) to populate them.</p>
       {atLimit && <p className="mt-1 rounded-md bg-amber-100 px-2 py-1 text-[10px] font-medium leading-3 text-amber-800">Too many tracks — the track limit is to avoid unnecessary noise on the variant analysis.</p>}
     </div>
   );

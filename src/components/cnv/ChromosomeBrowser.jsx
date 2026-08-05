@@ -2,6 +2,7 @@ import { useRef, useState, useEffect, useMemo, memo, useCallback } from 'react';
 import { Plus, Minus, Maximize2, ChevronLeft, ChevronRight, Loader2, ChevronDown, Search, X } from 'lucide-react';
 import { GENOMES, formatPosition, parsePosition } from '@/lib/cnv';
 import { OFFICIAL_TRACKS, fetchOfficial, officialNeedsZoom } from '@/lib/officialTracks';
+import { preloadGenes } from '@/lib/localGenes';
 import CytobandIdeogram from '@/components/cnv/CytobandIdeogram';
 import GeneModels from '@/components/cnv/GeneModels';
 import StackedItems from '@/components/cnv/StackedItems';
@@ -43,6 +44,7 @@ function ChromosomeBrowser({ genome, variants, selected, onSelect, tracks, hidde
   };
 
   useEffect(() => { setWin({ start: 0, end: sizes[CHRS.indexOf(chr)] }); }, [genome]);
+  useEffect(() => { preloadGenes(chr, genome); }, [chr, genome]);
   useEffect(() => {
     if (!selected) return;
     if (CHRS.includes(selected.chromosome) && selected.chromosome !== chr) { setChr(selected.chromosome); setWin({ start: 0, end: sizes[CHRS.indexOf(selected.chromosome)] }); return; }

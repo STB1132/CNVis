@@ -1,0 +1,18 @@
+{
+  "GRCh38": {
+    "source": "Ensembl BioMart",
+    "release": "112",
+    "genome": "GRCh38/hg38",
+    "url": "https://www.ensembl.org/biomart/martservice",
+    "downloaded": "2026-08-05",
+    "total_genes": 78696
+  },
+  "GRCh37": {
+    "source": "Ensembl BioMart (GRCh37 archive)",
+    "release": "87",
+    "genome": "GRCh37/hg19",
+    "url": "https://grch37.ensembl.org/biomart/martservice",
+    "downloaded": "2026-08-05",
+    "total_genes": 57736
+  }
+}
