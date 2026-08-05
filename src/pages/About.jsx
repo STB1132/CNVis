@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowLeft, Dna, Layers, MousePointerClick, Heart } from 'lucide-react';
 import AppHeader from '@/components/cnv/AppHeader';
 import { Image } from '@/components/ui/image';
+import DataSourcesGuide from '@/components/cnv/DataSourcesGuide';
 
 const container = { hidden: {}, show: { transition: { staggerChildren: 0.1, delayChildren: 0.1 } } };
 const item = { hidden: { opacity: 0, y: 20 }, show: { opacity: 1, y: 0, transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1] } } };
@@ -58,6 +59,8 @@ export default function About() {
               </motion.div>
             ))}
           </div>
+
+          <DataSourcesGuide />
 
           <motion.div variants={item} className="mt-12 flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
             <Heart size={13} className="text-chart-1" /> Built for people who'd rather see their genome than scroll through it.
