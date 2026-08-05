@@ -1,17 +1,22 @@
 import { useState } from 'react';
-import { Eye, EyeOff, Plus, Trash2, ChevronDown, Layers } from 'lucide-react';
+import { Eye, EyeOff, Plus, Trash2, ChevronDown, Layers, Database, Wifi } from 'lucide-react';
 import { parseTrackInput } from '@/lib/cnv';
 import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from '@/components/ui/tooltip';
 
-function trackMeta(track) {
-  if (track.type === 'official') return { description: track.description, source: track.source };
-  if (track.type === 'variants') return { description: 'Copy number variants you have added — from file uploads or manual entry.', source: 'Your input' };
-  return { description: `Custom annotation track: ${track.name}.`, source: 'User-created' };
+function trackMeta(track, dataSource) {
+  if (track.type === 'official') {
+    const isLocal = track.feature === 'gene' || dataSource === 'local';
+    return { description: track.description, source: isLocal ? track.localVersion : track.source, isLocal };
+  }
+  if (track.type === 'variants') return { description: 'Copy number variants you have added — from file uploads or manual entry.', source: 'Your input', isLocal: false };
+  return { description: `Custom annotation track: ${track.name}.`, source: 'User-created', isLocal: false };
 }
 
-function Row({ track, hidden, onToggle, onRemove }) {
-  const count = track.type === 'official' ? (track.feature === 'gene' ? 'local' : 'live') : track.items ? `${track.items.length} feat${track.items.length === 1 ? '' : 's'}` : '';
-  const meta = trackMeta(track);
+function Row({ track, hidden, onToggle, onRemove, dataSource }) {
+  const meta = trackMeta(track, dataSource);
+  const count = track.type === 'official'
+    ? (meta.isLocal ? 'local' : 'live')
+    : track.items ? `${track.items.length} feat${track.items.length === 1 ? '' : 's'}` : '';
   return (
     <TooltipProvider delayDuration={200}>
       <Tooltip>
@@ -52,7 +57,7 @@ function Group({ title, defaultOpen = true, children }) {
   );
 }
 
-export default function TrackSidebar({ tracks, hidden, onToggle, onCreate, onRemove, includeNonCoding, onToggleNonCoding, maxVisible = 6 }) {
+export default function TrackSidebar({ tracks, hidden, onToggle, onCreate, onRemove, includeNonCoding, onToggleNonCoding, maxVisible = 6, dataSource, onToggleDataSource }) {
   const [showForm, setShowForm] = useState(false);
   const [name, setName] = useState('');
   const [text, setText] = useState('');
@@ -75,10 +80,32 @@ export default function TrackSidebar({ tracks, hidden, onToggle, onCreate, onRem
         <span className="flex h-6 w-6 items-center justify-center rounded-md bg-chart-4/15 text-chart-4"><Layers size={14} /></span>
         <span className="text-sm font-semibold">Tracks</span>
       </div>
+
+      {/* Data source toggle */}
+      <div className="mb-2.5 rounded-md border bg-background/60 p-2">
+        <div className="mb-1 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+          {dataSource === 'local' ? <Database size={11} /> : <Wifi size={11} />}
+          Data source
+        </div>
+        <div role="radiogroup" aria-label="Data source" className="flex rounded-md border p-0.5 text-[11px]">
+          <button role="radio" aria-checked={dataSource === 'local'} onClick={() => onToggleDataSource('local')} className={`flex-1 rounded px-2 py-1 font-medium transition ${dataSource === 'local' ? 'bg-chart-4 text-primary-foreground shadow-sm' : 'text-muted-foreground hover:bg-muted'}`}>
+            Local (cached)
+          </button>
+          <button role="radio" aria-checked={dataSource === 'live'} onClick={() => onToggleDataSource('live')} className={`flex-1 rounded px-2 py-1 font-medium transition ${dataSource === 'live' ? 'bg-chart-2 text-primary-foreground shadow-sm' : 'text-muted-foreground hover:bg-muted'}`}>
+            Live (API)
+          </button>
+        </div>
+        <p className="mt-1 text-[9px] leading-3 text-muted-foreground">
+          {dataSource === 'local'
+            ? 'Cached locally after first fetch — instant navigation on repeat visits.'
+            : 'Always fetches fresh data from Ensembl — slower but always current.'}
+        </p>
+      </div>
+
       <Group title="Official tracks">
         {official.map(t => (
           <div key={t.id}>
-            <Row track={t} hidden={hidden.has(t.id)} onToggle={onToggle} />
+            <Row track={t} hidden={hidden.has(t.id)} onToggle={onToggle} dataSource={dataSource} />
             {t.id === 'off_gene' && !hidden.has(t.id) && (
               <button onClick={onToggleNonCoding} className="ml-7 mb-1 mt-0.5 flex items-center gap-1 rounded-md border border-dashed border-chart-4/40 px-2 py-0.5 text-[10px] text-muted-foreground hover:bg-background">
                 {includeNonCoding ? <span className="h-1.5 w-1.5 rounded-full bg-chart-4" /> : <Plus size={10} />}
@@ -89,11 +116,11 @@ export default function TrackSidebar({ tracks, hidden, onToggle, onCreate, onRem
         ))}
       </Group>
       <Group title="Variation">
-        {variation.map(t => <Row key={t.id} track={t} hidden={hidden.has(t.id)} onToggle={onToggle} />)}
+        {variation.map(t => <Row key={t.id} track={t} hidden={hidden.has(t.id)} onToggle={onToggle} dataSource={dataSource} />)}
       </Group>
       <Group title="My tracks">
         {custom.length === 0 && <p className="px-2 py-1 text-[11px] text-muted-foreground">No tracks yet</p>}
-        {custom.map(t => <Row key={t.id} track={t} hidden={hidden.has(t.id)} onToggle={onToggle} onRemove={onRemove} />)}
+        {custom.map(t => <Row key={t.id} track={t} hidden={hidden.has(t.id)} onToggle={onToggle} onRemove={onRemove} dataSource={dataSource} />)}
         {showForm ? (
           <form onSubmit={create} className="mt-2 space-y-2 rounded-md border bg-background p-2">
             <input value={name} onChange={e => setName(e.target.value)} placeholder="Track name (e.g. RefSeq genes)" className="w-full rounded-md border bg-background px-2 py-1 text-xs" />
@@ -108,7 +135,7 @@ export default function TrackSidebar({ tracks, hidden, onToggle, onCreate, onRem
           <button onClick={() => setShowForm(true)} className="mt-1 flex w-full items-center gap-1 rounded-md border border-dashed px-2 py-1.5 text-xs text-muted-foreground hover:bg-background"><Plus size={12} />Add track</button>
         )}
       </Group>
-      <p className="mt-2 px-1 text-[10px] leading-3 text-muted-foreground">Gene data is stored locally (Ensembl BioMart r112). Other tracks load live from Ensembl — zoom in (≤5 Mb) to populate them.</p>
+      <p className="mt-2 px-1 text-[10px] leading-3 text-muted-foreground">Gene data is stored locally (Ensembl BioMart r112). Other official tracks are cached locally after first fetch. Zoom in (≤5 Mb) to populate them.</p>
       {atLimit && <p className="mt-1 rounded-md bg-amber-100 px-2 py-1 text-[10px] font-medium leading-3 text-amber-800">Too many tracks — the track limit is to avoid unnecessary noise on the variant analysis.</p>}
     </div>
   );

@@ -32,6 +32,7 @@ export default function Home() {
   const [inputOpen, setInputOpen] = useState(true);
   const [hiddenTracks, setHiddenTracks] = useState(() => new Set(OFFICIAL_TRACKS.map(t => t.id)));
   const [includeNonCoding, setIncludeNonCoding] = useState(false);
+  const [dataSource, setDataSource] = useState('local');
   const toggleTrack = id => setHiddenTracks(s => { const n = new Set(s); if (n.has(id)) { n.delete(id); } else { if (tracks.length - n.size >= MAX_VISIBLE) return s; n.add(id); } return n; });
   const [loading, setLoading] = useState(true);
 
@@ -83,7 +84,7 @@ export default function Home() {
         <div className={`grid items-start gap-5 ${inputOpen ? 'lg:grid-cols-[300px_1fr]' : 'lg:grid-cols-[2.5rem_1fr]'}`}>
           <motion.div custom={0} variants={panel} initial="hidden" animate="show" className="space-y-5">
             <InputPanel genome={genome} setGenome={setGenome} onAdd={addVariants} open={inputOpen} onToggle={() => setInputOpen(o => !o)} />
-            {inputOpen && view === 'chromosome' && <TrackSidebar tracks={trackList} hidden={hiddenTracks} onToggle={toggleTrack} onCreate={addTrack} onRemove={removeTrack} includeNonCoding={includeNonCoding} onToggleNonCoding={() => setIncludeNonCoding(v => !v)} maxVisible={MAX_VISIBLE} />}
+            {inputOpen && view === 'chromosome' && <TrackSidebar tracks={trackList} hidden={hiddenTracks} onToggle={toggleTrack} onCreate={addTrack} onRemove={removeTrack} includeNonCoding={includeNonCoding} onToggleNonCoding={() => setIncludeNonCoding(v => !v)} maxVisible={MAX_VISIBLE} dataSource={dataSource} onToggleDataSource={setDataSource} />}
           </motion.div>
           <div className="space-y-5">
             <motion.div custom={1} variants={panel} initial="hidden" animate="show" className="flex min-h-9 flex-wrap items-center justify-between gap-3">
@@ -101,7 +102,7 @@ export default function Home() {
             <motion.div custom={2} variants={panel} initial="hidden" animate="show">
               {view === 'genome'
                 ? <GenomeOverview genome={genome} variants={viewVariants} selected={selected} onSelect={onSelect} />
-                : <ChromosomeBrowser genome={genome} variants={viewVariants} selected={selected} onSelect={onSelect} tracks={tracks} hidden={hiddenTracks} includeNonCoding={includeNonCoding} />}
+                : <ChromosomeBrowser genome={genome} variants={viewVariants} selected={selected} onSelect={onSelect} tracks={tracks} hidden={hiddenTracks} includeNonCoding={includeNonCoding} dataSource={dataSource} />}
             </motion.div>
             <motion.div custom={3} variants={panel} initial="hidden" animate="show"><VariantDetails variant={selected} onClose={() => setSelected(null)} /></motion.div>
           </div>
