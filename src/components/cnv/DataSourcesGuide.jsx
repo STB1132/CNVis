@@ -17,37 +17,37 @@ const DATA_SOURCES = [
     icon: Microscope,
     title: 'Exons & CDS',
     source: 'Ensembl REST API',
-    versions: 'Ensembl REST API r112',
-    how: 'Fetched live from the /overlap/region/human endpoint (feature=exon). Results are cached permanently in IndexedDB on first fetch, so repeat visits to the same region are instant. Requires zoom ≤ 5 Mb.',
+    versions: 'Ensembl REST API r112 (bulk-exported to local files)',
+    how: 'In Local mode: served from static JSON files in src/data/exons/ — bulk-exported from the Ensembl REST API per chromosome. Instant, offline-ready, no network call. In Live mode: fetched fresh from the /overlap/region/human endpoint (feature=exon). Requires zoom ≤ 5 Mb.',
     url: 'https://rest.ensembl.org/documentation/info/overlap_region',
-    type: 'live+cache',
+    type: 'local',
   },
   {
     icon: BookOpen,
     title: 'Regulatory features',
     source: 'Ensembl REST API',
-    versions: 'Ensembl REST API r112',
-    how: 'Fetched live from the /overlap/region/human endpoint (feature=regulatory). Includes promoters, enhancers, and other regulatory elements. Cached in IndexedDB after first fetch.',
+    versions: 'Ensembl REST API r112 (bulk-exported to local files)',
+    how: 'In Local mode: served from static JSON files in src/data/regulatory/ — bulk-exported from the Ensembl REST API per chromosome. In Live mode: fetched fresh from the /overlap/region/human endpoint (feature=regulatory). Includes promoters, enhancers, and other regulatory elements.',
     url: 'https://rest.ensembl.org/documentation/info/overlap_region',
-    type: 'live+cache',
+    type: 'local',
   },
   {
     icon: FileText,
     title: 'ClinVar variants',
     source: 'Ensembl REST API (NCBI ClinVar)',
-    versions: 'Ensembl REST API r112',
-    how: 'Fetched live from the /overlap/region/human endpoint (feature=variation). Clinically significant sequence variants curated by NCBI ClinVar. Cached in IndexedDB after first fetch.',
+    versions: 'Ensembl REST API r112 (bulk-exported to local files)',
+    how: 'In Local mode: served from static JSON files in src/data/clinvar/ — bulk-exported from the Ensembl REST API per chromosome. In Live mode: fetched fresh from the /overlap/region/human endpoint (feature=variation). Clinically significant sequence variants curated by NCBI ClinVar.',
     url: 'https://rest.ensembl.org/documentation/info/overlap_region',
-    type: 'live+cache',
+    type: 'local',
   },
   {
     icon: Globe,
     title: 'Structural variants (dbVar)',
     source: 'Ensembl REST API (dbVar)',
-    versions: 'Ensembl REST API r112',
-    how: 'Fetched live from the /overlap/region/human endpoint (feature=structural_variation). Structural variants and CNVs curated by dbVar. Cached in IndexedDB after first fetch.',
+    versions: 'Ensembl REST API r112 (bulk-exported to local files)',
+    how: 'In Local mode: served from static JSON files in src/data/dbvar/ — bulk-exported from the Ensembl REST API per chromosome. In Live mode: fetched fresh from the /overlap/region/human endpoint (feature=structural_variation). Structural variants and CNVs curated by dbVar.',
     url: 'https://rest.ensembl.org/documentation/info/overlap_region',
-    type: 'live+cache',
+    type: 'local',
   },
   {
     icon: HardDrive,
@@ -79,7 +79,6 @@ const DATA_SOURCES = [
 
 const TYPE_LABELS = {
   local: { icon: HardDrive, text: 'Static local file', color: 'text-chart-4' },
-  'live+cache': { icon: Wifi, text: 'Live API + IndexedDB cache', color: 'text-chart-2' },
   user: { icon: Database, text: 'Your private data', color: 'text-chart-3' },
 };
 
@@ -129,17 +128,12 @@ function Section({ icon: Icon, title, subtitle, color, children }) {
 
 export default function DataSourcesGuide() {
   const staticSources = DATA_SOURCES.filter(s => s.type === 'local');
-  const liveSources = DATA_SOURCES.filter(s => s.type === 'live+cache');
   const userSources = DATA_SOURCES.filter(s => s.type === 'user');
 
   return (
     <motion.div variants={item} className="mt-8 space-y-8">
       <Section icon={HardDrive} title="Static local data" subtitle="Bundled with the app — instant, offline-ready, no network call." color="text-chart-4">
         {staticSources.map(source => <SourceCard key={source.title} source={source} />)}
-      </Section>
-
-      <Section icon={Wifi} title="Live API + cache" subtitle="Fetched on demand from Ensembl, then cached in IndexedDB for repeat visits." color="text-chart-2">
-        {liveSources.map(source => <SourceCard key={source.title} source={source} />)}
       </Section>
 
       <Section icon={Database} title="Your private data" subtitle="Stored in your account — only you can read or modify it." color="text-chart-3">
