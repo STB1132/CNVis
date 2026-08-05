@@ -115,11 +115,6 @@ function SourceCard({ source }) {
 export default function DataSourcesGuide() {
   return (
     <motion.div variants={item} className="mt-12">
-      <motion.h2 variants={item} className="text-xl font-semibold">Where does the data come from?</motion.h2>
-      <motion.p variants={item} className="mt-2 text-sm leading-6 text-muted-foreground">
-        Every track and annotation in CNV Explorer traces back to a specific, versioned source. Here's the full breakdown — no black boxes.
-      </motion.p>
-
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         {DATA_SOURCES.map(source => (
           <SourceCard key={source.title} source={source} />
