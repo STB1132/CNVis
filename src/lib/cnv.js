@@ -101,3 +101,25 @@ export function parsePosition(spec) {
 }
 
 export const formatPosition = (value) => new Intl.NumberFormat('en-US').format(value);
+
+import cytoband38 from '@/data/cytoband_GRCh38.json';
+import cytoband37 from '@/data/cytoband_GRCh37.json';
+
+export function parseCytoband(spec, genome = 'GRCh38') {
+  const data = genome === 'GRCh37' ? cytoband37 : cytoband38;
+  const m = String(spec).trim().match(/^chr?([0-9]{1,2}|X|Y)([pq]\d+(?:\.\d+)?)(?:[-–]([pq]\d+(?:\.\d+)?))?$/i);
+  if (!m) return null;
+  const chr = cleanChr(m[1]);
+  const bands = data[chr] || data[m[1]];
+  if (!bands) return null;
+  const startName = m[2].toLowerCase();
+  const endName = (m[3] || m[2]).toLowerCase();
+  let startCoord = null, endCoord = null;
+  for (const [bStart, bEnd, bName] of bands) {
+    const ln = bName.toLowerCase();
+    if (startCoord === null && (ln === startName || ln.startsWith(startName))) startCoord = bStart;
+    if (endCoord === null && (ln === endName || ln.startsWith(endName))) endCoord = bEnd;
+  }
+  if (startCoord === null || endCoord === null) return null;
+  return { chromosome: chr, start: Math.min(startCoord, endCoord), end: Math.max(startCoord, endCoord) };
+}

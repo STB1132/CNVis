@@ -1,6 +1,6 @@
 import { useRef, useState, useEffect, useMemo, memo, useCallback } from 'react';
 import { Plus, Minus, Maximize2, ChevronLeft, ChevronRight, Loader2, ChevronDown, Search, X } from 'lucide-react';
-import { GENOMES, formatPosition, parsePosition } from '@/lib/cnv';
+import { GENOMES, formatPosition, parsePosition, parseCytoband } from '@/lib/cnv';
 import { OFFICIAL_TRACKS, fetchOfficial, officialNeedsZoom } from '@/lib/officialTracks';
 import { preloadGenes } from '@/lib/localGenes';
 import CytobandIdeogram from '@/components/cnv/CytobandIdeogram';
@@ -97,7 +97,16 @@ function ChromosomeBrowser({ genome, variants, selected, onSelect, tracks, hidde
   }, []);
   const matches = useMemo(() => { if (!dQuery) return []; const q = dQuery.toLowerCase(); return searchPool.filter(it => matchesQuery(it, q)); }, [searchPool, dQuery, matchesQuery]);
   useEffect(() => {
-    if (!dQuery || matches.length === 0) return;
+    if (!dQuery) return;
+    const region = parseCytoband(dQuery, genome);
+    if (region) {
+      if (CHRS.includes(region.chromosome) && region.chromosome !== chr) { setChr(region.chromosome); setWin({ start: 0, end: sizes[CHRS.indexOf(region.chromosome)] }); }
+      const targetChr = region.chromosome;
+      const targetL = sizes[CHRS.indexOf(targetChr)];
+      setWin({ start: Math.max(0, region.start), end: Math.min(targetL, region.end) });
+      return;
+    }
+    if (matches.length === 0) return;
     const m = matches[0];
     if (m.chromosome && CHRS.includes(m.chromosome) && m.chromosome !== chr) { setChr(m.chromosome); setWin({ start: 0, end: sizes[CHRS.indexOf(m.chromosome)] }); return; }
     const sp = win.end - win.start;
