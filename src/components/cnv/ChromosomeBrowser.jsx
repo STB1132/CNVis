@@ -2,7 +2,7 @@ import { useRef, useState, useEffect, useMemo, memo, useCallback } from 'react';
 import { Plus, Minus, Maximize2, ChevronLeft, ChevronRight, Loader2, ChevronDown, Search, X } from 'lucide-react';
 import { GENOMES, formatPosition, parsePosition, parseCytoband } from '@/lib/cnv';
 import { OFFICIAL_TRACKS, fetchOfficial, officialNeedsZoom } from '@/lib/officialTracks';
-import { preloadGenes } from '@/lib/localGenes';
+import { preloadGenes, findGeneByName } from '@/lib/localGenes';
 import CytobandIdeogram from '@/components/cnv/CytobandIdeogram';
 import StackedItems from '@/components/cnv/StackedItems';
 
@@ -95,6 +95,13 @@ function ChromosomeBrowser({ genome, variants, selected, onSelect, tracks, hidde
     if (it.start != null) fields.push(`chr${it.chromosome}:${it.start}-${it.end}`);
     return fields.some(f => f != null && String(f).toLowerCase().includes(q));
   }, []);
+  const [geneMatches, setGeneMatches] = useState([]);
+  useEffect(() => {
+    if (!dQuery || parseCytoband(dQuery, genome)) { setGeneMatches([]); return; }
+    let cancelled = false;
+    findGeneByName(dQuery, genome).then(genes => { if (!cancelled) setGeneMatches(genes); });
+    return () => { cancelled = true; };
+  }, [dQuery, genome]);
   const matches = useMemo(() => { if (!dQuery) return []; const q = dQuery.toLowerCase(); return searchPool.filter(it => matchesQuery(it, q)); }, [searchPool, dQuery, matchesQuery]);
   useEffect(() => {
     if (!dQuery) return;
@@ -106,6 +113,16 @@ function ChromosomeBrowser({ genome, variants, selected, onSelect, tracks, hidde
       setWin({ start: Math.max(0, region.start), end: Math.min(targetL, region.end) });
       return;
     }
+    if (geneMatches.length > 0) {
+      const m = geneMatches[0];
+      if (CHRS.includes(m.chromosome) && m.chromosome !== chr) { setChr(m.chromosome); setWin({ start: 0, end: sizes[CHRS.indexOf(m.chromosome)] }); }
+      const targetL = sizes[CHRS.indexOf(m.chromosome)];
+      const sp = Math.min(m.end - m.start + 100000, targetL);
+      let s = (m.start + m.end) / 2 - sp / 2;
+      if (s < 0) s = 0; if (s + sp > targetL) s = targetL - sp;
+      setWin({ start: Math.round(s), end: Math.round(Math.min(targetL, s + sp)) });
+      return;
+    }
     if (matches.length === 0) return;
     const m = matches[0];
     if (m.chromosome && CHRS.includes(m.chromosome) && m.chromosome !== chr) { setChr(m.chromosome); setWin({ start: 0, end: sizes[CHRS.indexOf(m.chromosome)] }); return; }
@@ -114,7 +131,7 @@ function ChromosomeBrowser({ genome, variants, selected, onSelect, tracks, hidde
     if (s < 0) s = 0; if (s + sp > L) s = L - sp;
     setWin(clampWin({ start: s, end: s + sp }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dQuery]);
+  }, [dQuery, geneMatches]);
   const matchClass = useCallback((item) => {
     if (!dQuery) return '';
     const q = dQuery.toLowerCase();
@@ -194,7 +211,7 @@ function ChromosomeBrowser({ genome, variants, selected, onSelect, tracks, hidde
               <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search tracks…" className="w-44 rounded-md border bg-background py-1 pl-7 pr-6 text-xs outline-none focus:ring-1 focus:ring-primary" aria-label="Search tracks" />
               {query && <button onClick={() => setQuery('')} className="absolute right-1.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground" aria-label="Clear search"><X size={12} /></button>}
             </div>
-            {dQuery && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-medium text-amber-800">{matches.length} match{matches.length === 1 ? '' : 'es'}</span>}
+            {dQuery && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-medium text-amber-800">{matches.length + geneMatches.length} match{(matches.length + geneMatches.length) === 1 ? '' : 'es'}</span>}
           </div>
           <div className="flex items-center gap-0.5 rounded-lg border p-0.5" role="group" aria-label="Pan and zoom">
             <button onClick={() => move(-1)} title="Pan left" className="rounded-md px-2.5 py-1 text-muted-foreground hover:bg-muted"><ChevronLeft size={15} /></button>

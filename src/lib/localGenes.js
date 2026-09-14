@@ -63,3 +63,22 @@ export async function queryGenes(chr, start, end, genome = 'GRCh38', opts = {}) 
 }
 
 export const GENE_DATA_VERSION = 'Ensembl BioMart (GRCh38 r112 / GRCh37 r87)';
+
+const ALL_CHRS = [...Array(22)].map((_, i) => String(i + 1)).concat('X', 'Y');
+
+export async function findGeneByName(query, genome = 'GRCh38') {
+  const g = genome === 'GRCh37' ? 'GRCh37' : 'GRCh38';
+  const q = String(query).trim().toLowerCase();
+  if (!q) return [];
+  const results = [];
+  for (const chr of ALL_CHRS) {
+    const genes = await loadGenesForChr(chr, g);
+    for (const gene of genes) {
+      if (gene.label && gene.label.toLowerCase().includes(q)) {
+        results.push({ id: gene.id, label: gene.label, chromosome: chr, start: gene.start, end: gene.end, biotype: gene.biotype });
+        if (results.length >= 50) return results;
+      }
+    }
+  }
+  return results;
+}
