@@ -49,12 +49,12 @@ function areaPathDown(density, max, w, h) {
   return path;
 }
 
-const DensityPlot = memo(function DensityPlot({ density, max, side }) {
+const DensityPlot = memo(function DensityPlot({ density, max, side, widthPct }) {
   const W = 100, H = 14;
   const path = side === 'up' ? areaPathUp(density, max, W, H) : areaPathDown(density, max, W, H);
-  if (max === 0) return <div style={{ height: H }} />;
+  if (max === 0) return <div style={{ height: H, width: `${widthPct}%` }} />;
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="w-full" style={{ height: H }}>
+    <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" style={{ width: `${widthPct}%`, height: H }}>
       <path d={path} className="fill-chart-4/40 stroke-chart-4/70" strokeWidth="0.5" vectorEffect="non-scaling-stroke" />
     </svg>
   );
@@ -62,11 +62,12 @@ const DensityPlot = memo(function DensityPlot({ density, max, side }) {
 
 const ChrRow = memo(function ChrRow({ chr, index, size, max, chrVariants, selectedId, onSelect, hint }) {
   const { density, max: maxDensity } = useMemo(() => buildDensity(chrVariants, size), [chrVariants, size]);
+  const widthPct = size / max * 100;
   return (
     <div className="grid grid-cols-[28px_1fr] items-center gap-2">
       <span className="text-right font-mono text-[11px] text-muted-foreground">{chr}</span>
       <div className="flex flex-col">
-        <DensityPlot density={density} max={maxDensity} side="up" />
+        <DensityPlot density={density} max={maxDensity} side="up" widthPct={widthPct} />
         <div className="relative h-5">
           <div className="absolute inset-y-1 left-0 rounded-full bg-muted" style={{ width: `${size / max * 100}%` }} />
           {chrVariants.map(v => {
@@ -89,7 +90,7 @@ const ChrRow = memo(function ChrRow({ chr, index, size, max, chrVariants, select
             );
           })}
         </div>
-        <DensityPlot density={density} max={maxDensity} side="down" />
+        <DensityPlot density={density} max={maxDensity} side="down" widthPct={widthPct} />
       </div>
     </div>
   );
