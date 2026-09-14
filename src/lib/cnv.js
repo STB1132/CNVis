@@ -27,6 +27,11 @@ const infoObject = (info = '') => Object.fromEntries(info.split(';').filter(Bool
 
 export function parseCnvFile(text, filename) {
   const lines = text.split(/\r?\n/).filter(line => line.trim() && !line.startsWith('##'));
+  // Detect compact notation (chr:start-end,...) and delegate
+  const firstData = lines.find(l => !l.startsWith('#')) || '';
+  if (/^\s*chr?[0-9XY]+:/i.test(firstData)) {
+    return parseCompactInput(text);
+  }
   const isVcf = filename.toLowerCase().endsWith('.vcf') || lines.some(line => line.startsWith('#CHROM'));
   const dataLines = lines.filter(line => !line.startsWith('#'));
   const variants = dataLines.map((line, index) => {

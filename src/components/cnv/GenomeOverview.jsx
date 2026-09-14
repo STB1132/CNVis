@@ -13,10 +13,12 @@ const ChrRow = memo(function ChrRow({ chr, index, size, max, chrVariants, select
       <div className="relative h-5">
         <div className="absolute inset-y-1 left-0 rounded-full bg-muted" style={{ width: `${size / max * 100}%` }} />
         {chrVariants.map(v => {
+          const barW = size / max * 100;
           const s = Math.max(0, Math.min(v.start, size));
           const e = Math.max(s, Math.min(v.end, size));
-          const ml = s / size * 100;
-          const mw = Math.max((e - s) / size * 100, 0.45);
+          let ml = s / size * barW;
+          let mw = Math.max((e - s) / size * barW, 0.45);
+          if (ml + mw > barW) ml = Math.max(0, barW - mw);
           return (
             <div key={v.id} className="contents">
               <button aria-label={`${v.type} ${v.label} on chromosome ${chr}`} onClick={() => onSelect(v)} title={v.label} className={`absolute top-0 h-5 min-w-[4px] rounded-sm transition hover:scale-y-125 focus:outline-none focus:ring-2 focus:ring-ring ${typeColor(v.type)} ${selectedId === v.id ? 'z-10 ring-2 ring-foreground ring-offset-2' : ''}`} style={{ left: `${ml}%`, width: `${mw}%` }} />
