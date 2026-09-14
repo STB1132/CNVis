@@ -103,6 +103,15 @@ function ChromosomeBrowser({ genome, variants, selected, onSelect, tracks, hidde
     return () => { cancelled = true; };
   }, [dQuery, genome]);
   const matches = useMemo(() => { if (!dQuery) return []; const q = dQuery.toLowerCase(); return searchPool.filter(it => matchesQuery(it, q)); }, [searchPool, dQuery, matchesQuery]);
+  const navigateToItem = useCallback((m) => {
+    if (!m.chromosome || !CHRS.includes(m.chromosome)) return;
+    const targetL = sizes[CHRS.indexOf(m.chromosome)];
+    if (m.chromosome !== chr) { setChr(m.chromosome); }
+    const sp = Math.min(Math.max(m.end - m.start + 100000, 500000), targetL);
+    let s = (m.start + m.end) / 2 - sp / 2;
+    if (s < 0) s = 0; if (s + sp > targetL) s = targetL - sp;
+    setWin({ start: Math.round(s), end: Math.round(Math.min(targetL, s + sp)) });
+  }, [chr, genome]);
   useEffect(() => {
     if (!dQuery) return;
     const region = parseCytoband(dQuery, genome);
@@ -113,25 +122,12 @@ function ChromosomeBrowser({ genome, variants, selected, onSelect, tracks, hidde
       setWin({ start: Math.max(0, region.start), end: Math.min(targetL, region.end) });
       return;
     }
-    if (geneMatches.length > 0) {
-      const m = geneMatches[0];
-      if (CHRS.includes(m.chromosome) && m.chromosome !== chr) { setChr(m.chromosome); setWin({ start: 0, end: sizes[CHRS.indexOf(m.chromosome)] }); }
-      const targetL = sizes[CHRS.indexOf(m.chromosome)];
-      const sp = Math.min(m.end - m.start + 100000, targetL);
-      let s = (m.start + m.end) / 2 - sp / 2;
-      if (s < 0) s = 0; if (s + sp > targetL) s = targetL - sp;
-      setWin({ start: Math.round(s), end: Math.round(Math.min(targetL, s + sp)) });
-      return;
-    }
-    if (matches.length === 0) return;
-    const m = matches[0];
-    if (m.chromosome && CHRS.includes(m.chromosome) && m.chromosome !== chr) { setChr(m.chromosome); setWin({ start: 0, end: sizes[CHRS.indexOf(m.chromosome)] }); return; }
-    const sp = win.end - win.start;
-    let s = (m.start + m.end) / 2 - sp / 2;
-    if (s < 0) s = 0; if (s + sp > L) s = L - sp;
-    setWin(clampWin({ start: s, end: s + sp }));
+    if (geneMatches.length > 0) { navigateToItem(geneMatches[0]); return; }
+    if (matches.length > 0) { navigateToItem(matches[0]); return; }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dQuery, geneMatches]);
+  const [showMatchList, setShowMatchList] = useState(false);
+  const allMatches = useMemo(() => [...geneMatches, ...matches], [geneMatches, matches]);
   const matchClass = useCallback((item) => {
     if (!dQuery) return '';
     const q = dQuery.toLowerCase();
@@ -211,7 +207,27 @@ function ChromosomeBrowser({ genome, variants, selected, onSelect, tracks, hidde
               <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search tracks…" className="w-44 rounded-md border bg-background py-1 pl-7 pr-6 text-xs outline-none focus:ring-1 focus:ring-primary" aria-label="Search tracks" />
               {query && <button onClick={() => setQuery('')} className="absolute right-1.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground" aria-label="Clear search"><X size={12} /></button>}
             </div>
-            {dQuery && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-medium text-amber-800">{matches.length + geneMatches.length} match{(matches.length + geneMatches.length) === 1 ? '' : 'es'}</span>}
+            {dQuery && (
+              <div className="relative">
+                <button onClick={() => setShowMatchList(s => !s)} className="flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-medium text-amber-800 transition hover:bg-amber-200">
+                  {allMatches.length} match{allMatches.length === 1 ? '' : 'es'}
+                  {allMatches.length > 1 && <ChevronDown size={10} className={`transition ${showMatchList ? '' : '-rotate-90'}`} />}
+                </button>
+                {showMatchList && allMatches.length > 1 && (
+                  <div className="absolute top-full left-0 z-50 mt-1 max-h-64 w-72 overflow-y-auto rounded-lg border bg-popover p-1 shadow-xl">
+                    {allMatches.map((m, i) => (
+                      <button key={`${m.id || i}`} onClick={() => { navigateToItem(m); setShowMatchList(false); }} className="flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-xs hover:bg-accent">
+                        <span className="min-w-0 flex-1">
+                          <span className="font-medium">{m.label || itemMeta(m, { type: 'official' }).title}</span>
+                          {m.biotype && <span className="ml-1 text-[9px] text-muted-foreground">{m.biotype}</span>}
+                        </span>
+                        <span className="shrink-0 font-mono text-[9px] text-muted-foreground">chr{m.chromosome}:{formatPosition(m.start)}-{formatPosition(m.end)}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
           <div className="flex items-center gap-0.5 rounded-lg border p-0.5" role="group" aria-label="Pan and zoom">
             <button onClick={() => move(-1)} title="Pan left" className="rounded-md px-2.5 py-1 text-muted-foreground hover:bg-muted"><ChevronLeft size={15} /></button>
