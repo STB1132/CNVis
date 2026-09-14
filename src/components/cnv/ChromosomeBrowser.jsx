@@ -85,12 +85,17 @@ function ChromosomeBrowser({ genome, variants, selected, onSelect, tracks, hidde
     const arr = [];
     allTracks.forEach(t => {
       if (t.type === 'official') { const d = official[t.id]; (d?.features || []).forEach(it => arr.push(it)); }
-      else if (t.type === 'variants') t.items.forEach(v => { if (v.chromosome === chr) arr.push(v); });
-      else t.items.forEach(it => { if (it.chromosome === chr) arr.push(it); });
+      else if (t.type === 'variants') t.items.forEach(v => arr.push(v));
+      else t.items.forEach(it => arr.push(it));
     });
     return arr;
   }, [allTracks, official, chr]);
-  const matches = useMemo(() => { if (!dQuery) return []; const q = dQuery.toLowerCase(); return searchPool.filter(it => (it.label || '').toLowerCase().includes(q)); }, [searchPool, dQuery]);
+  const matchesQuery = useCallback((it, q) => {
+    const fields = [it.label, it.source, it.type, it.biotype, it.chromosome, it.id];
+    if (it.start != null) fields.push(`chr${it.chromosome}:${it.start}-${it.end}`);
+    return fields.some(f => f != null && String(f).toLowerCase().includes(q));
+  }, []);
+  const matches = useMemo(() => { if (!dQuery) return []; const q = dQuery.toLowerCase(); return searchPool.filter(it => matchesQuery(it, q)); }, [searchPool, dQuery, matchesQuery]);
   useEffect(() => {
     if (!dQuery || matches.length === 0) return;
     const m = matches[0];
@@ -104,8 +109,8 @@ function ChromosomeBrowser({ genome, variants, selected, onSelect, tracks, hidde
   const matchClass = useCallback((item) => {
     if (!dQuery) return '';
     const q = dQuery.toLowerCase();
-    return (item.label || '').toLowerCase().includes(q) ? 'ring-2 ring-amber-400 z-10' : 'opacity-30';
-  }, [dQuery]);
+    return matchesQuery(item, q) ? 'ring-2 ring-amber-400 z-10' : 'opacity-30';
+  }, [dQuery, matchesQuery]);
 
   const span = spanW || 1;
   const centerAtFraction = frac => { let c = win.start + frac * span; let s = c - span / 2; if (s < 0) s = 0; if (s + span > L) s = L - span; setWin(clampWin({ start: s, end: s + span })); };
