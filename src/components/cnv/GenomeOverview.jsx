@@ -6,22 +6,26 @@ import { GENOMES } from '@/lib/cnv';
 const chromosomes = [...Array(22)].map((_, i) => String(i + 1)).concat('X', 'Y');
 const typeColor = t => t === 'deletion' ? 'bg-chart-1' : t === 'duplication' ? 'bg-chart-2' : 'bg-chart-3';
 
+const ROW_H = 20; // px — height of each chromosome row
 const ChrRow = memo(function ChrRow({ chr, index, size, max, chrVariants, selectedId, onSelect, hint }) {
+  const count = chrVariants.length;
+  const thickness = count > 1 ? Math.max(ROW_H / count, 0.6) : ROW_H;
   return (
     <div className="grid grid-cols-[28px_1fr] items-center gap-2">
       <span className="text-right font-mono text-[11px] text-muted-foreground">{chr}</span>
-      <div className="relative h-5">
+      <div className="relative" style={{ height: `${ROW_H}px` }}>
         <div className="absolute inset-y-1 left-0 rounded-full bg-muted" style={{ width: `${size / max * 100}%` }} />
-        {chrVariants.map(v => {
+        {chrVariants.map((v, vi) => {
           const barW = size / max * 100;
           const s = Math.max(0, Math.min(v.start, size));
           const e = Math.max(s, Math.min(v.end, size));
           let ml = s / size * barW;
           let mw = Math.max((e - s) / size * barW, 0.45);
           if (ml + mw > barW) ml = Math.max(0, barW - mw);
+          const top = vi * thickness;
           return (
             <div key={v.id} className="contents">
-              <button aria-label={`${v.type} ${v.label} on chromosome ${chr}`} onClick={() => onSelect(v)} title={v.label} className={`absolute top-0 h-5 min-w-[4px] rounded-sm transition hover:scale-y-125 focus:outline-none focus:ring-2 focus:ring-ring ${typeColor(v.type)} ${selectedId === v.id ? 'z-10 ring-2 ring-foreground ring-offset-2' : ''}`} style={{ left: `${ml}%`, width: `${mw}%` }} />
+              <button aria-label={`${v.type} ${v.label} on chromosome ${chr}`} onClick={() => onSelect(v)} title={v.label} className={`absolute min-w-[2px] rounded-sm transition hover:scale-y-125 focus:outline-none focus:ring-2 focus:ring-ring ${typeColor(v.type)} ${selectedId === v.id ? 'z-10 ring-2 ring-foreground ring-offset-2' : ''}`} style={{ left: `${ml}%`, width: `${mw}%`, top: `${top}px`, height: `${thickness}px` }} />
               {hint && selectedId === v.id && (
                 <motion.span key="mhint" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.18 }} style={{ left: `${ml + mw / 2}%` }} className="pointer-events-none absolute top-6 z-30 flex -translate-x-1/2 flex-col items-center justify-center">
                   <span className="whitespace-nowrap rounded-full bg-foreground px-2.5 py-1 text-[10px] font-medium text-background shadow-lg">Mira abajo — specs de la variante</span>
