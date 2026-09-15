@@ -8,6 +8,7 @@ import Hero from '@/components/cnv/Hero';
 import InputPanel from '@/components/cnv/InputPanel';
 import GenomeOverview from '@/components/cnv/GenomeOverview';
 import ChromosomeBrowser from '@/components/cnv/ChromosomeBrowser';
+import MetadataPlot from '@/components/cnv/MetadataPlot';
 import VariantDetails from '@/components/cnv/VariantDetails';
 import TrackSidebar from '@/components/cnv/TrackSidebar';
 import { OFFICIAL_TRACKS } from '@/lib/officialTracks';
@@ -91,6 +92,7 @@ export default function Home() {
               <div role="tablist" aria-label="View" className="inline-flex rounded-lg bg-muted p-1 text-sm">
                 <button role="tab" aria-selected={view === 'genome'} onClick={() => setView('genome')} className={`rounded-md px-3 py-1.5 font-medium transition ${view === 'genome' ? 'bg-card shadow-sm' : 'text-muted-foreground'}`}>Whole genome</button>
                 <button role="tab" aria-selected={view === 'chromosome'} onClick={() => setView('chromosome')} className={`rounded-md px-3 py-1.5 font-medium transition ${view === 'chromosome' ? 'bg-card shadow-sm' : 'text-muted-foreground'}`}>Chromosome browser</button>
+                <button role="tab" aria-selected={view === 'metadata'} onClick={() => setView('metadata')} className={`rounded-md px-3 py-1.5 font-medium transition ${view === 'metadata' ? 'bg-card shadow-sm' : 'text-muted-foreground'}`}>Metadata plots</button>
               </div>
               {variants.length > 0 && (
                 <div className="flex items-center gap-2">
@@ -102,7 +104,9 @@ export default function Home() {
             <motion.div custom={2} variants={panel} initial="hidden" animate="show">
               {view === 'genome'
                 ? <GenomeOverview genome={genome} variants={viewVariants} selected={selected} onSelect={onSelect} />
-                : <ChromosomeBrowser genome={genome} variants={viewVariants} selected={selected} onSelect={onSelect} tracks={tracks} hidden={hiddenTracks} includeNonCoding={includeNonCoding} dataSource={dataSource} />}
+                : view === 'chromosome'
+                  ? <ChromosomeBrowser genome={genome} variants={viewVariants} selected={selected} onSelect={onSelect} tracks={tracks} hidden={hiddenTracks} includeNonCoding={includeNonCoding} dataSource={dataSource} />
+                  : <MetadataPlot variants={viewVariants} selected={selected} onSelect={onSelect} />}
             </motion.div>
             <motion.div custom={3} variants={panel} initial="hidden" animate="show"><VariantDetails variant={selected} onClose={() => setSelected(null)} /></motion.div>
           </div>
