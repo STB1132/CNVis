@@ -9,11 +9,12 @@ const SAMPLES = 120;
 
 // Build a density array: for each of SAMPLES bins across the chromosome,
 // count how many variants overlap that bin.
-function buildDensity(chrVariants, size) {
-  if (!chrVariants.length) return { density: new Array(SAMPLES).fill(0), max: 0 };
+function buildDensity(chrVariants, size, typeFilter) {
+  const filtered = typeFilter ? chrVariants.filter(v => v.type === typeFilter) : chrVariants;
+  if (!filtered.length) return { density: new Array(SAMPLES).fill(0), max: 0 };
   const density = new Array(SAMPLES).fill(0);
   const binSize = size / SAMPLES;
-  for (const v of chrVariants) {
+  for (const v of filtered) {
     const s = Math.max(0, Math.min(v.start, size));
     const e = Math.max(s, Math.min(v.end, size));
     const startBin = Math.floor(s / binSize);
@@ -53,21 +54,23 @@ const DensityPlot = memo(function DensityPlot({ density, max, side, widthPct }) 
   const W = 100, H = 14;
   const path = side === 'up' ? areaPathUp(density, max, W, H) : areaPathDown(density, max, W, H);
   if (max === 0) return <div style={{ height: H, width: `${widthPct}%` }} />;
+  const colorClass = side === 'up' ? 'fill-chart-2/40 stroke-chart-2/70' : 'fill-chart-1/40 stroke-chart-1/70';
   return (
     <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" style={{ width: `${widthPct}%`, height: H }}>
-      <path d={path} className="fill-chart-4/40 stroke-chart-4/70" strokeWidth="0.5" vectorEffect="non-scaling-stroke" />
+      <path d={path} className={colorClass} strokeWidth="0.5" vectorEffect="non-scaling-stroke" />
     </svg>
   );
 });
 
 const ChrRow = memo(function ChrRow({ chr, index, size, max, chrVariants, selectedId, onSelect, hint }) {
-  const { density, max: maxDensity } = useMemo(() => buildDensity(chrVariants, size), [chrVariants, size]);
+  const dupDensity = useMemo(() => buildDensity(chrVariants, size, 'duplication'), [chrVariants, size]);
+  const delDensity = useMemo(() => buildDensity(chrVariants, size, 'deletion'), [chrVariants, size]);
   const widthPct = size / max * 100;
   return (
     <div className="grid grid-cols-[28px_1fr] items-center gap-2">
       <span className="text-right font-mono text-[11px] text-muted-foreground">{chr}</span>
       <div className="flex flex-col">
-        <DensityPlot density={density} max={maxDensity} side="up" widthPct={widthPct} />
+        <DensityPlot density={dupDensity.density} max={dupDensity.max} side="up" widthPct={widthPct} />
         <div className="relative h-5">
           <div className="absolute inset-y-1 left-0 rounded-full bg-muted" style={{ width: `${size / max * 100}%` }} />
           {chrVariants.map(v => {
@@ -90,7 +93,7 @@ const ChrRow = memo(function ChrRow({ chr, index, size, max, chrVariants, select
             );
           })}
         </div>
-        <DensityPlot density={density} max={maxDensity} side="down" widthPct={widthPct} />
+        <DensityPlot density={delDensity.density} max={delDensity.max} side="down" widthPct={widthPct} />
       </div>
     </div>
   );
