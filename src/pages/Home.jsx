@@ -106,7 +106,7 @@ export default function Home() {
                 ? <GenomeOverview genome={genome} variants={viewVariants} selected={selected} onSelect={onSelect} />
                 : view === 'chromosome'
                   ? <ChromosomeBrowser genome={genome} variants={viewVariants} selected={selected} onSelect={onSelect} tracks={tracks} hidden={hiddenTracks} includeNonCoding={includeNonCoding} dataSource={dataSource} />
-                  : <MetadataPlot variants={viewVariants} selected={selected} onSelect={onSelect} />}
+                  : <MetadataPlot variants={viewVariants} genome={genome} selected={selected} onSelect={onSelect} />}
             </motion.div>
             <motion.div custom={3} variants={panel} initial="hidden" animate="show"><VariantDetails variant={selected} onClose={() => setSelected(null)} /></motion.div>
           </div>
