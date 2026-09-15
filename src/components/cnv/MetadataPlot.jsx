@@ -197,7 +197,7 @@ export default function MetadataPlot({ variants, selected, onSelect }) {
       )}
 
       {/* Matrix table */}
-      <div className="overflow-x-auto">
+      <div className="max-h-[60vh] overflow-auto rounded-lg border">
         <table className="border-separate" style={{ borderSpacing: '3px' }}>
           <thead>
             <tr>
