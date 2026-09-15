@@ -18,12 +18,11 @@ export default function FileUpload({ onAdd }) {
       if (ext === 'vcf' || ext === 'bed') {
         rows = parseCnvFile(text, name);
       } else {
-        // For TXT/TSV: try standard parser first, fall back to AI
+        // TXT/TSV: try standard parser first, fall back to pattern-based column detection
         try {
           rows = parseCnvFile(text, name);
         } catch {
-          setMessage('Analyzing columns with AI…');
-          rows = await parseGenericFile(text, name);
+          rows = parseGenericFile(text, name);
         }
       }
       onAdd(rows);
@@ -37,6 +36,9 @@ export default function FileUpload({ onAdd }) {
       {loading ? <Loader2 className="mb-2 animate-spin text-primary" size={22} /> : <FileUp className="mb-2 text-primary transition group-hover:-translate-y-1" size={22} />}
       <span className="text-sm font-medium">Choose a CNV file</span><span className="mt-0.5 text-xs text-muted-foreground">VCF, BED, TXT, or TSV</span>
     </button>
+    <p className="text-[10px] leading-relaxed text-muted-foreground/70">
+      TXT/TSV columns: <span className="font-mono">patient_id, variant_id, variant_class, chr, start, end, phenotype</span> + any extra columns (kept as annotations). At minimum <span className="font-mono">chr, start, end</span> are required.
+    </p>
     <input ref={inputRef} className="hidden" type="file" accept=".vcf,.bed,.txt,.tsv" onChange={e => handleFile(e.target.files?.[0])} />
     {message && <p role="status" className="rounded-lg bg-muted px-3 py-1.5 text-xs text-muted-foreground">{message}</p>}
   </div>;

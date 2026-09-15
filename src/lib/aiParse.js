@@ -1,104 +1,108 @@
-import { base44 } from '@/api/base44Client';
-
 const cleanChr = (value) => String(value || '').replace(/^chr/i, '').toUpperCase();
-
-/**
- * Uses AI to detect column mapping in a generic tab/CSV/TXT file.
- * Returns a mapping like { chromosome: 0, start: 1, end: 2, type: 3, label: 4, ...extra }
- */
-export async function detectColumnsWithAI(text, filename) {
-  const lines = text.split(/\r?\n/).filter(l => l.trim());
-  const sample = lines.slice(0, 15).join('\n');
-
-  const prompt = `You are analyzing a genomic data file. Here are the first 15 lines of a file named "${filename}":
-
-\`\`\`
-${sample}
-\`\`\`
-
-Identify which column index (0-based) corresponds to each of these fields, if present:
-- chromosome: the chromosome number/letter (e.g. 1, 2, X, Y, chr1)
-- start: the start genomic coordinate (integer)
-- end: the end genomic coordinate (integer)
-- type: the variant type (e.g. deletion, duplication, gain, loss, CNV)
-- label: a name or identifier for the variant (e.g. gene name, variant ID)
-
-Also identify any additional annotation columns and give them a short descriptive name.
-
-Return a JSON object where keys are field names and values are 0-based column indices. Only include fields you can identify. For extra annotation columns, use snake_case names. Example: {"chromosome": 0, "start": 1, "end": 2, "type": 3, "label": 4, "copy_number": 5}`;
-
-  const result = await base44.integrations.Core.InvokeLLM({
-    prompt,
-    response_json_schema: {
-      type: 'object',
-      properties: {
-        mapping: {
-          type: 'object',
-          description: 'Field name to 0-based column index',
-          additionalProperties: { type: 'integer' }
-        }
-      },
-      required: ['mapping']
-    }
-  });
-
-  return result.mapping || result;
-}
 
 const inferType = (text) => /dup|gain/i.test(text) ? 'duplication' : /del|loss/i.test(text) ? 'deletion' : 'cnv';
 
+// Pattern definitions: canonical field -> list of accepted header patterns (lowercase substrings)
+const FIELD_PATTERNS = {
+  chr: ['chr', 'chromosome', 'chrom'],
+  start: ['start', 'pos_start', 'pos_begin', 'begin', 'start_pos'],
+  end: ['end', 'pos_end', 'stop', 'end_pos', 'pos_stop'],
+  patient_id: ['patient_id', 'patient', 'patientid', 'sample', 'sample_id', 'case_id', 'subject', 'subject_id'],
+  variant_id: ['variant_id', 'variantid', 'variant_name', 'vid', 'name'],
+  variant_class: ['variant_class', 'variant_type', 'type', 'class', 'svtype', 'cnv_type', 'event_type'],
+  phenotype: ['phenotype', 'pheno', 'trait', 'diagnosis', 'condition', 'disease'],
+};
+
+// Match a header to a canonical field via pattern search
+function matchHeader(header) {
+  const h = header.toLowerCase().trim().replace(/[\s\-]+/g, '_');
+  // Exact match first
+  for (const [field, patterns] of Object.entries(FIELD_PATTERNS)) {
+    if (patterns.includes(h)) return field;
+  }
+  // Substring match
+  for (const [field, patterns] of Object.entries(FIELD_PATTERNS)) {
+    if (patterns.some(p => h === p || h.includes(p))) return field;
+  }
+  return null;
+}
+
 /**
- * Parses a generic tab/CSV/TXT file using an AI-detected column mapping.
+ * Parses a generic tab/CSV/TXT/TSV file using pattern-based column detection.
+ * Required: chr, start, end. Extra columns become annotations.
  */
-export async function parseGenericFile(text, filename) {
+export function parseGenericFile(text, filename) {
   const lines = text.split(/\r?\n/).filter(l => l.trim());
   if (!lines.length) throw new Error('File is empty.');
 
-  // Detect delimiter: tab, comma, or whitespace
+  // Detect delimiter: tab, comma, semicolon, or whitespace
   const firstLine = lines[0];
-  const delim = firstLine.includes('\t') ? '\t' : firstLine.includes(',') ? ',' : /\s+/;
+  let delim = '\t';
+  if (firstLine.includes('\t')) delim = '\t';
+  else if (firstLine.includes(',')) delim = ',';
+  else if (firstLine.includes(';')) delim = ';';
+  else delim = /\s+/;
 
-  // Try AI detection
-  let mapping;
-  try {
-    mapping = await detectColumnsWithAI(text, filename);
-  } catch (e) {
-    throw new Error('Could not analyze file columns. Try a VCF or BED file instead.');
+  const splitLine = (line) => delim instanceof RegExp ? line.trim().split(delim) : line.split(delim);
+  const headers = splitLine(firstLine).map(h => h.trim().replace(/^["']|["']$/g, ''));
+
+  // Build mapping: column index -> canonical field
+  const colMap = {}; // canonical field -> column index
+  const extraCols = []; // { name, idx }
+
+  headers.forEach((header, idx) => {
+    const field = matchHeader(header);
+    if (field && !(field in colMap)) {
+      colMap[field] = idx;
+    } else {
+      extraCols.push({ name: header || `column_${idx}`, idx });
+    }
+  });
+
+  // Validate required fields
+  const missing = [];
+  if (!('chr' in colMap)) missing.push('chr');
+  if (!('start' in colMap)) missing.push('start');
+  if (!('end' in colMap)) missing.push('end');
+  if (missing.length) {
+    throw new Error(
+      `Missing required column(s): ${missing.join(', ')}. ` +
+      `Accepted column names: patient_id, variant_id, variant_class, chr, start, end, phenotype. ` +
+      `Extra columns are kept as annotations.`
+    );
   }
 
-  if (!mapping || (!mapping.chromosome && mapping.chromosome !== 0) || (!mapping.start && mapping.start !== 0)) {
-    throw new Error('Could not identify chromosome and position columns. Try a VCF or BED file instead.');
-  }
-
-  // Detect if there's a header row
-  const firstRow = lines[0].split(delim);
-  const hasHeader = isNaN(Number(firstRow[mapping.chromosome]));
+  // Detect if the first row is a header (contains non-numeric chr values)
+  const firstDataRow = lines[1] ? splitLine(lines[1]) : [];
+  const firstChrVal = firstDataRow[colMap.chr];
+  const hasHeader = firstChrVal != null && isNaN(Number(firstChrVal.toString().replace(/^chr/i, '')));
   const dataLines = hasHeader ? lines.slice(1) : lines;
 
-  const chrIdx = mapping.chromosome;
-  const startIdx = mapping.start;
-  const endIdx = mapping.end ?? mapping.start;
-  const typeIdx = mapping.type;
-  const labelIdx = mapping.label;
-
-  // Collect extra annotation fields
-  const extraFields = Object.entries(mapping)
-    .filter(([k]) => !['chromosome', 'start', 'end', 'type', 'label'].includes(k))
-    .map(([name, idx]) => ({ name, idx }));
+  const chrIdx = colMap.chr;
+  const startIdx = colMap.start;
+  const endIdx = colMap.end;
+  const typeIdx = colMap.variant_class ?? null;
+  const labelIdx = colMap.variant_id ?? null;
+  const patientIdx = colMap.patient_id ?? null;
+  const phenoIdx = colMap.phenotype ?? null;
 
   const variants = dataLines.map((line, index) => {
-    const cols = line.split(delim).map(c => c.trim());
+    const cols = splitLine(line).map(c => c.trim().replace(/^["']|["']$/g, ''));
     const chr = cleanChr(cols[chrIdx]);
     const start = Number(cols[startIdx]);
-    const end = Number(cols[endIdx] ?? cols[startIdx]);
+    const end = Number(cols[endIdx]);
 
-    if (!/^(?:[1-9]|1\d|2[0-2]|X|Y)$/.test(chr) || !Number.isFinite(start) || !Number.isFinite(end)) return null;
+    if (!/^(?:[1-9]|1\d|2[0-2]|X|Y)$/.test(chr) || !Number.isFinite(start) || !Number.isFinite(end) || end < start) return null;
 
     const typeRaw = typeIdx != null ? cols[typeIdx] || '' : '';
     const label = labelIdx != null ? cols[labelIdx] : '';
+    const patient = patientIdx != null ? cols[patientIdx] : '';
+    const phenotype = phenoIdx != null ? cols[phenoIdx] : '';
 
     const annotations = {};
-    extraFields.forEach(({ name, idx }) => {
+    if (patient) annotations.patient_id = patient;
+    if (phenotype) annotations.phenotype = phenotype;
+    extraCols.forEach(({ name, idx }) => {
       const val = cols[idx];
       if (val != null && val !== '') annotations[name] = val;
     });
@@ -110,12 +114,12 @@ export async function parseGenericFile(text, filename) {
       end,
       type: inferType(`${typeRaw} ${label}`),
       label: label || `${chr}:${start}-${end}`,
-      source: filename,
+      source: patient || filename,
       annotations
     };
   }).filter(Boolean);
 
-  if (!variants.length) throw new Error('No valid rows found. Check that the file has chromosome, start, and end columns.');
+  if (!variants.length) throw new Error('No valid rows found. Check that chr, start, and end columns contain valid values.');
 
   return variants;
 }
