@@ -4,15 +4,13 @@ import { GENOMES, formatPosition } from '@/lib/cnv';
 
 const CHRS = [...Array(22)].map((_, i) => String(i + 1)).concat('X', 'Y');
 const typeColor = t => t === 'deletion' ? 'bg-chart-1' : t === 'duplication' ? 'bg-chart-2' : 'bg-chart-3';
-const ROW_HEIGHT = 7; // px per patient — slim
+const typeHex = t => t === 'deletion' ? 'hsl(var(--chart-1))' : t === 'duplication' ? 'hsl(var(--chart-2))' : 'hsl(var(--chart-3))';
+const ROW_HEIGHT = 7;
+const GUTTER = 80; // left gutter for patient labels + vertical legend
 
-function PatientRow({ patient, variants, sizes, maxChrLen, selectedId, onSelect, index }) {
+function PatientRow({ patient, variants, totalLen, sizes, selectedId, onSelect, index }) {
   const [hover, setHover] = useState(null);
 
-  // Calculate total genome width: sum of all chromosome lengths
-  const totalLen = useMemo(() => sizes.reduce((a, b) => a + b, 0), [sizes]);
-
-  // Map a variant to an x-offset within the full genome width
   const variantX = (v) => {
     let offset = 0;
     const chrIdx = CHRS.indexOf(v.chromosome);
@@ -22,7 +20,6 @@ function PatientRow({ patient, variants, sizes, maxChrLen, selectedId, onSelect,
   };
 
   const variantWidth = (v) => {
-    const chrIdx = CHRS.indexOf(v.chromosome);
     const len = v.end - v.start;
     return Math.max((len / totalLen) * 100, 0.08);
   };
@@ -63,9 +60,7 @@ function PatientRow({ patient, variants, sizes, maxChrLen, selectedId, onSelect,
 
 export default memo(function PatientOverview({ variants, genome, selected, onSelect }) {
   const sizes = GENOMES[genome];
-  const maxChrLen = sizes[0];
 
-  // Group variants by patient
   const patients = useMemo(() => {
     const map = new Map();
     variants.forEach(v => {
@@ -77,9 +72,9 @@ export default memo(function PatientOverview({ variants, genome, selected, onSel
     return [...map.entries()].sort((a, b) => a[0].localeCompare(b[0]));
   }, [variants]);
 
-  // Chromosome tick positions (cumulative offsets as % of total)
+  const totalLen = useMemo(() => sizes.reduce((a, b) => a + b, 0), [sizes]);
+
   const chrTicks = useMemo(() => {
-    const totalLen = sizes.reduce((a, b) => a + b, 0);
     let cum = 0;
     const ticks = [];
     sizes.forEach((len, i) => {
@@ -99,53 +94,66 @@ export default memo(function PatientOverview({ variants, genome, selected, onSel
 
   return (
     <div className="rounded-2xl border bg-card p-4 shadow-sm sm:p-6">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+      <div className="mb-3 flex items-center justify-between gap-3">
         <div>
           <h2 className="font-heading text-xl font-semibold">Patient overview</h2>
           <p className="mt-1 text-sm text-muted-foreground">{patients.length} patient{patients.length === 1 ? '' : 's'} · {variants.length} variant{variants.length === 1 ? '' : 's'} · {genome}</p>
         </div>
-        <div className="flex gap-4 text-xs">
-          <span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-full bg-chart-1" />Deletion</span>
-          <span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-full bg-chart-2" />Duplication</span>
-          <span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-full bg-chart-3" />Other</span>
-        </div>
       </div>
 
-      {/* Chromosome axis */}
-      <div className="relative mb-1 h-5">
-        {chrTicks.map((tick, i) => (
-          <div key={tick.chr} className="absolute top-0 flex flex-col items-center" style={{ left: `${tick.pos}%` }}>
-            <div className="h-2 w-px bg-border" />
-            <span className="mt-0.5 text-[8px] font-mono text-muted-foreground">{tick.chr}</span>
+      <div className="flex gap-2">
+        {/* Vertical legend on the left side */}
+        <div className="flex w-[70px] shrink-0 flex-col gap-2 pt-1">
+          <div className="flex items-center gap-1.5 text-[9px]">
+            <span className={`h-2.5 w-2.5 rounded-full ${typeColor('deletion')}`} /><span className="text-muted-foreground">Del</span>
           </div>
-        ))}
-      </div>
+          <div className="flex items-center gap-1.5 text-[9px]">
+            <span className={`h-2.5 w-2.5 rounded-full ${typeColor('duplication')}`} /><span className="text-muted-foreground">Dup</span>
+          </div>
+          <div className="flex items-center gap-1.5 text-[9px]">
+            <span className={`h-2.5 w-2.5 rounded-full ${typeColor('cnv')}`} /><span className="text-muted-foreground">Other</span>
+          </div>
+        </div>
 
-      {/* Stacked patient rows */}
-      <div className="overflow-auto rounded-lg border" style={{ maxHeight: '50vh' }}>
-        <div className="relative" style={{ minWidth: '600px' }}>
-          {patients.map(([pid, pVariants], i) => (
-            <PatientRow
-              key={pid}
-              patient={pid}
-              variants={pVariants}
-              sizes={sizes}
-              maxChrLen={maxChrLen}
-              selectedId={selected?.id}
-              onSelect={onSelect}
-              index={i}
-            />
-          ))}
-          {/* Patient labels (left gutter) */}
-          {patients.map(([pid], i) => (
-            <div
-              key={pid}
-              className="absolute left-0 truncate bg-card/80 pr-2 text-right font-mono text-[8px] text-muted-foreground"
-              style={{ top: i * ROW_HEIGHT, width: '70px', height: ROW_HEIGHT, lineHeight: `${ROW_HEIGHT}px` }}
-            >
-              {pid.length > 10 ? pid.slice(0, 8) + '…' : pid}
+        {/* Main plot area */}
+        <div className="flex-1 overflow-auto" style={{ maxHeight: '50vh' }}>
+          <div style={{ minWidth: '600px' }}>
+            {/* Chromosome axis — aligned with patient rows below */}
+            <div className="relative mb-1 h-5" style={{ marginLeft: GUTTER - 70 }}>
+              {chrTicks.map(tick => (
+                <div key={tick.chr} className="absolute top-0 flex flex-col items-center" style={{ left: `${tick.pos}%` }}>
+                  <div className="h-2 w-px bg-border" />
+                  <span className="mt-0.5 text-[8px] font-mono text-muted-foreground">{tick.chr}</span>
+                </div>
+              ))}
             </div>
-          ))}
+
+            {/* Patient rows with labels */}
+            <div className="relative">
+              {patients.map(([pid, pVariants], i) => (
+                <div key={pid} className="flex items-center" style={{ height: ROW_HEIGHT }}>
+                  <div
+                    className="shrink-0 truncate pr-2 text-right font-mono text-[8px] text-muted-foreground"
+                    style={{ width: GUTTER - 70, height: ROW_HEIGHT, lineHeight: `${ROW_HEIGHT}px` }}
+                    title={pid}
+                  >
+                    {pid.length > 10 ? pid.slice(0, 8) + '…' : pid}
+                  </div>
+                  <div className="relative flex-1" style={{ height: ROW_HEIGHT }}>
+                    <PatientRow
+                      patient={pid}
+                      variants={pVariants}
+                      totalLen={totalLen}
+                      sizes={sizes}
+                      selectedId={selected?.id}
+                      onSelect={onSelect}
+                      index={i}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       </div>
     </div>
