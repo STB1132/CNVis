@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { formatPosition } from '@/lib/cnv';
-import MetadataScatter from '@/components/cnv/MetadataScatter';
 
 const CHRS = [...Array(22)].map((_, i) => String(i + 1)).concat('X', 'Y');
 
@@ -17,7 +16,6 @@ function collectFields(variants) {
   const valueMap = new Map(); // key -> Set of values
   variants.forEach(v => {
     const ann = v.annotations || {};
-    // built-in fields
     const builtins = {
       type: v.type,
       length: v.end - v.start,
@@ -25,6 +23,7 @@ function collectFields(variants) {
       end: v.end,
       label: v.label,
       source: v.source,
+      chromosome: v.chromosome,
     };
     const all = { ...builtins, ...ann };
     for (const [k, val] of Object.entries(all)) {
@@ -37,9 +36,8 @@ function collectFields(variants) {
   for (const [key, vals] of valueMap) {
     const arr = [...vals];
     const numCount = arr.filter(v => typeof v === 'number' || (typeof v === 'string' && !isNaN(Number(v)) && v.trim() !== '')).length;
-    // numeric if >70% of values are numeric AND more than 1 unique value
     if (numCount / arr.length > 0.7 && arr.length > 1) numeric.push(key);
-    else if (arr.length > 1 && arr.length <= 30) categorical.push(key);
+    else if (arr.length > 1 && arr.length <= 50) categorical.push(key);
   }
   return { numeric, categorical };
 }
@@ -49,32 +47,60 @@ const toNum = v => typeof v === 'number' ? v : Number(v);
 export default function MetadataPlot({ variants, selected, onSelect }) {
   const { numeric, categorical } = useMemo(() => collectFields(variants), [variants]);
 
+  const [yField, setYField] = useState('');
+  const [xField, setXField] = useState('');
   const [sizeField, setSizeField] = useState('');
   const [colorField, setColorField] = useState('');
 
   // Auto-select defaults
+  const effY = yField || (categorical.includes('source') ? 'source' : categorical[0] || '');
+  const effX = xField || 'chromosome';
   const effSize = sizeField || (numeric.includes('length') ? 'length' : numeric[0] || '');
   const effColor = colorField || (categorical.includes('type') ? 'type' : categorical[0] || '');
 
-  // Group variants by patient (source)
-  const patients = useMemo(() => {
+  // Get all fields (numeric + categorical) for axis selection
+  const allFields = useMemo(() => [...new Set([...numeric, ...categorical])], [numeric, categorical]);
+
+  const getFieldVal = (v, field) => {
+    if (!field) return null;
+    const ann = v.annotations || {};
+    const all = { type: v.type, length: v.end - v.start, start: v.start, end: v.end, label: v.label, source: v.source, chromosome: v.chromosome, ...ann };
+    return all[field];
+  };
+
+  // Build Y axis groups (rows)
+  const yGroups = useMemo(() => {
+    if (!effY) return [['All', variants]];
     const map = new Map();
     variants.forEach(v => {
-      const p = v.source || 'Unknown';
-      if (!map.has(p)) map.set(p, []);
-      map.get(p).push(v);
+      const val = String(getFieldVal(v, effY) ?? 'Unknown');
+      if (!map.has(val)) map.set(val, []);
+      map.get(val).push(v);
     });
     return [...map.entries()];
-  }, [variants]);
+  }, [variants, effY]);
+
+  // Build X axis values (columns)
+  const xValues = useMemo(() => {
+    if (effX === 'chromosome') return CHRS;
+    const set = new Set();
+    variants.forEach(v => {
+      const val = getFieldVal(v, effX);
+      if (val != null && val !== '') set.add(String(val));
+    });
+    return [...set].sort((a, b) => {
+      const na = Number(a), nb = Number(b);
+      if (!isNaN(na) && !isNaN(nb)) return na - nb;
+      return a.localeCompare(b);
+    });
+  }, [variants, effX]);
 
   // Build color legend
   const colorLegend = useMemo(() => {
     if (!effColor) return { map: {}, values: [] };
     const vals = new Set();
     variants.forEach(v => {
-      const ann = v.annotations || {};
-      const all = { type: v.type, length: v.end - v.start, label: v.label, source: v.source, ...ann };
-      const val = all[effColor];
+      const val = getFieldVal(v, effColor);
       if (val != null && val !== '') vals.add(String(val));
     });
     const values = [...vals];
@@ -88,9 +114,7 @@ export default function MetadataPlot({ variants, selected, onSelect }) {
     if (!effSize) return null;
     let min = Infinity, max = -Infinity;
     variants.forEach(v => {
-      const ann = v.annotations || {};
-      const all = { type: v.type, length: v.end - v.start, start: v.start, end: v.end, label: v.label, source: v.source, ...ann };
-      const val = all[effSize];
+      const val = getFieldVal(v, effSize);
       if (val != null && val !== '') {
         const n = toNum(val);
         if (!isNaN(n)) { if (n < min) min = n; if (n > max) max = n; }
@@ -106,19 +130,12 @@ export default function MetadataPlot({ variants, selected, onSelect }) {
     if (isNaN(n)) return 5;
     const range = sizeRange.max - sizeRange.min || 1;
     const norm = (n - sizeRange.min) / range;
-    return 3 + norm * 9; // 3px to 12px
+    return 3 + norm * 9;
   };
 
   const getColor = (val) => {
     if (val == null || val === '') return 'hsl(var(--muted-foreground))';
     return colorLegend.map[String(val)] || 'hsl(var(--muted-foreground))';
-  };
-
-  const getFieldVal = (v, field) => {
-    if (!field) return null;
-    const ann = v.annotations || {};
-    const all = { type: v.type, length: v.end - v.start, start: v.start, end: v.end, label: v.label, source: v.source, ...ann };
-    return all[field];
   };
 
   if (variants.length === 0) {
@@ -134,9 +151,21 @@ export default function MetadataPlot({ variants, selected, onSelect }) {
       <div className="mb-4 flex flex-wrap items-start justify-between gap-4">
         <div>
           <h2 className="font-heading text-xl font-semibold">Metadata plots</h2>
-          <p className="mt-1 text-sm text-muted-foreground">{patients.length} patient{patients.length === 1 ? '' : 's'} · {variants.length} variant{variants.length === 1 ? '' : 's'}</p>
+          <p className="mt-1 text-sm text-muted-foreground">{yGroups.length} group{yGroups.length === 1 ? '' : 's'} · {variants.length} variant{variants.length === 1 ? '' : 's'}</p>
         </div>
         <div className="flex flex-wrap items-end gap-3">
+          <label className="flex flex-col gap-1 text-xs">
+            <span className="font-semibold text-muted-foreground">Y axis (rows)</span>
+            <select value={effY} onChange={e => setYField(e.target.value)} className="rounded-md border bg-background px-2 py-1.5 text-xs">
+              {categorical.map(f => <option key={f} value={f}>{f}</option>)}
+            </select>
+          </label>
+          <label className="flex flex-col gap-1 text-xs">
+            <span className="font-semibold text-muted-foreground">X axis (columns)</span>
+            <select value={effX} onChange={e => setXField(e.target.value)} className="rounded-md border bg-background px-2 py-1.5 text-xs">
+              {allFields.map(f => <option key={f} value={f}>{f}</option>)}
+            </select>
+          </label>
           <label className="flex flex-col gap-1 text-xs">
             <span className="font-semibold text-muted-foreground">Dot size (numeric)</span>
             <select value={effSize} onChange={e => setSizeField(e.target.value)} className="rounded-md border bg-background px-2 py-1.5 text-xs">
@@ -167,17 +196,72 @@ export default function MetadataPlot({ variants, selected, onSelect }) {
         </div>
       )}
 
-      {/* Plot: patients on Y axis, chromosomes on X axis */}
-      <MetadataScatter
-        patients={patients}
-        effSize={effSize}
-        effColor={effColor}
-        getRadius={getRadius}
-        getColor={getColor}
-        getFieldVal={getFieldVal}
-        selected={selected}
-        onSelect={onSelect}
-      />
+      {/* Matrix table */}
+      <div className="overflow-x-auto">
+        <table className="border-separate" style={{ borderSpacing: '3px' }}>
+          <thead>
+            <tr>
+              <th className="sticky left-0 z-10 bg-card px-2 text-right text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{effY || 'Group'}</th>
+              {xValues.map(c => (
+                <th key={c} className="px-0.5 text-[9px] font-medium text-muted-foreground" style={{ minWidth: 28 }}>{c}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {yGroups.map(([group, gVariants], pi) => (
+              <motion.tr
+                key={group}
+                initial={{ opacity: 0, x: -8 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: pi * 0.03 }}
+              >
+                <td className="sticky left-0 z-10 bg-card px-2 py-1 text-right text-[10px] font-medium text-foreground" title={group}>
+                  <span className="block max-w-[120px] truncate">{group}</span>
+                </td>
+                {xValues.map(c => {
+                  const cellVariants = gVariants.filter(v => {
+                    const val = getFieldVal(v, effX);
+                    return val != null && String(val) === c;
+                  });
+                  return (
+                    <td key={c} className="align-middle" style={{ minWidth: 28, height: 32 }}>
+                      <div className="relative flex h-8 w-7 items-center justify-center">
+                        {cellVariants.length === 0 && <span className="text-[8px] text-muted-foreground/20">·</span>}
+                        {cellVariants.length <= 4 ? (
+                          <div className="flex flex-wrap items-center justify-center gap-0.5">
+                            {cellVariants.map(v => {
+                              const r = getRadius(getFieldVal(v, effSize));
+                              const bg = getColor(getFieldVal(v, effColor));
+                              return (
+                                <button
+                                  key={v.id}
+                                  onClick={() => onSelect(v)}
+                                  title={`${v.label || v.type} · chr${v.chromosome}:${formatPosition(v.start)}-${formatPosition(v.end)}`}
+                                  className="rounded-full transition hover:scale-150 focus:outline-none focus:ring-2 focus:ring-ring"
+                                  style={{ width: r, height: r, background: bg, outline: selected?.id === v.id ? '2px solid hsl(var(--foreground))' : 'none', outlineOffset: 1 }}
+                                />
+                              );
+                            })}
+                          </div>
+                        ) : (
+                          <button
+                            onClick={() => onSelect(cellVariants[0])}
+                            className="flex items-center justify-center rounded-full bg-muted-foreground/30 text-[8px] font-bold text-background transition hover:scale-110"
+                            style={{ width: 22, height: 22 }}
+                            title={`${cellVariants.length} variants`}
+                          >
+                            {cellVariants.length}
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  );
+                })}
+              </motion.tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
 
       {/* Size legend */}
       {effSize && sizeRange && (
