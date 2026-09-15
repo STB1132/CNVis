@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { formatPosition } from '@/lib/cnv';
+import MetadataScatter from '@/components/cnv/MetadataScatter';
 
 const CHRS = [...Array(22)].map((_, i) => String(i + 1)).concat('X', 'Y');
 
@@ -166,72 +167,17 @@ export default function MetadataPlot({ variants, selected, onSelect }) {
         </div>
       )}
 
-      {/* Matrix */}
-      <div className="overflow-x-auto">
-        <table className="border-separate" style={{ borderSpacing: '3px' }}>
-          <thead>
-            <tr>
-              <th className="sticky left-0 z-10 bg-card px-2 text-right text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Patient</th>
-              {CHRS.map(c => (
-                <th key={c} className="px-0.5 text-[9px] font-medium text-muted-foreground" style={{ minWidth: 28 }}>{c}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {patients.map(([patient, pVariants], pi) => (
-              <motion.tr
-                key={patient}
-                initial={{ opacity: 0, x: -8 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: pi * 0.03 }}
-              >
-                <td className="sticky left-0 z-10 bg-card px-2 py-1 text-right text-[10px] font-medium text-foreground" title={patient}>
-                  <span className="block max-w-[120px] truncate">{patient}</span>
-                </td>
-                {CHRS.map(c => {
-                  const cellVariants = pVariants.filter(v => v.chromosome === c);
-                  return (
-                    <td key={c} className="align-middle" style={{ minWidth: 28, height: 32 }}>
-                      <div className="relative flex h-8 w-7 items-center justify-center">
-                        {cellVariants.length === 0 && <span className="text-[8px] text-muted-foreground/20">·</span>}
-                        {cellVariants.length <= 4 ? (
-                          <div className="flex flex-wrap items-center justify-center gap-0.5">
-                            {cellVariants.map(v => {
-                              const r = getRadius(getFieldVal(v, effSize));
-                              const bg = getColor(getFieldVal(v, effColor));
-                              return (
-                                <button
-                                  key={v.id}
-                                  onClick={() => onSelect(v)}
-                                  title={`${v.label || v.type} · chr${v.chromosome}:${formatPosition(v.start)}-${formatPosition(v.end)}`}
-                                  className="rounded-full transition hover:scale-150 focus:outline-none focus:ring-2 focus:ring-ring"
-                                  style={{ width: r, height: r, background: bg, outline: selected?.id === v.id ? '2px solid hsl(var(--foreground))' : 'none', outlineOffset: 1 }}
-                                />
-                              );
-                            })}
-                          </div>
-                        ) : (
-                          <button
-                            onClick={() => {
-                              // select first variant in cell
-                              onSelect(cellVariants[0]);
-                            }}
-                            className="flex items-center justify-center rounded-full bg-muted-foreground/30 text-[8px] font-bold text-background transition hover:scale-110"
-                            style={{ width: 22, height: 22 }}
-                            title={`${cellVariants.length} variants`}
-                          >
-                            {cellVariants.length}
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                  );
-                })}
-              </motion.tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      {/* Plot: patients on Y axis, chromosomes on X axis */}
+      <MetadataScatter
+        patients={patients}
+        effSize={effSize}
+        effColor={effColor}
+        getRadius={getRadius}
+        getColor={getColor}
+        getFieldVal={getFieldVal}
+        selected={selected}
+        onSelect={onSelect}
+      />
 
       {/* Size legend */}
       {effSize && sizeRange && (
