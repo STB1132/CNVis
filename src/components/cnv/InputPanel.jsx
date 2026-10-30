@@ -16,7 +16,7 @@ export default function InputPanel({ genome, setGenome, onAdd, open, onToggle })
     );
   }
   return (
-    <aside className="overflow-visible rounded-2xl border bg-card shadow-sm">
+    <aside className="relative z-20 overflow-visible rounded-2xl border bg-card shadow-sm">
       <button onClick={onToggle} aria-expanded={true} className="flex w-full items-center gap-2 border-b px-4 py-3 text-left transition hover:bg-muted/40">
         <span className="text-sm font-semibold">Input</span>
         <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{mode === 'upload' ? 'Upload' : 'Manual'}</span>
