@@ -80,7 +80,7 @@ function ChromosomeBrowser({ genome, variants, selected, onSelect, tracks, hidde
   // --- track search (debounced, highlights matches, pans to first) ---
   const [query, setQuery] = useState('');
   const [dQuery, setDQuery] = useState('');
-  useEffect(() => { const id = setTimeout(() => setDQuery(query.trim()), 150); return () => clearTimeout(id); }, [query]);
+  useEffect(() => { const id = setTimeout(() => setDQuery(query.trim()), 150); setShowMatchList(true); return () => clearTimeout(id); }, [query]);
   const searchPool = useMemo(() => {
     const arr = [];
     allTracks.forEach(t => {
@@ -127,6 +127,13 @@ function ChromosomeBrowser({ genome, variants, selected, onSelect, tracks, hidde
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dQuery, geneMatches]);
   const [showMatchList, setShowMatchList] = useState(false);
+  const matchListRef = useRef(null);
+  useEffect(() => {
+    if (!showMatchList) return;
+    const onClick = (e) => { if (matchListRef.current && !matchListRef.current.contains(e.target)) setShowMatchList(false); };
+    document.addEventListener('pointerdown', onClick);
+    return () => document.removeEventListener('pointerdown', onClick);
+  }, [showMatchList]);
   const allMatches = useMemo(() => [...geneMatches, ...matches], [geneMatches, matches]);
   const matchClass = useCallback((item) => {
     if (!dQuery) return '';
@@ -207,19 +214,20 @@ function ChromosomeBrowser({ genome, variants, selected, onSelect, tracks, hidde
               <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search tracks…" className="w-44 rounded-md border bg-background py-1 pl-7 pr-6 text-xs outline-none focus:ring-1 focus:ring-primary" aria-label="Search tracks" />
               {query && <button onClick={() => setQuery('')} className="absolute right-1.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground" aria-label="Clear search"><X size={12} /></button>}
             </div>
-            {dQuery && (
-              <div className="relative">
+            {dQuery && allMatches.length > 0 && (
+              <div className="relative" ref={matchListRef}>
                 <button onClick={() => setShowMatchList(s => !s)} className="flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-medium text-amber-800 transition hover:bg-amber-200">
                   {allMatches.length} match{allMatches.length === 1 ? '' : 'es'}
-                  {allMatches.length > 1 && <ChevronDown size={10} className={`transition ${showMatchList ? '' : '-rotate-90'}`} />}
+                  <ChevronDown size={10} className={`transition ${showMatchList ? '' : '-rotate-90'}`} />
                 </button>
-                {showMatchList && allMatches.length > 1 && (
-                  <div className="absolute top-full left-0 z-50 mt-1 max-h-64 w-72 overflow-y-auto rounded-lg border bg-popover p-1 shadow-xl">
+                {showMatchList && (
+                  <div className="absolute top-full left-0 z-50 mt-1 max-h-64 w-80 overflow-y-auto rounded-lg border bg-popover p-1 shadow-xl">
                     {allMatches.map((m, i) => (
                       <button key={`${m.id || i}`} onClick={() => { navigateToItem(m); setShowMatchList(false); }} className="flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-xs hover:bg-accent">
                         <span className="min-w-0 flex-1">
                           <span className="font-medium">{m.label || itemMeta(m, { type: 'official' }).title}</span>
                           {m.biotype && <span className="ml-1 text-[9px] text-muted-foreground">{m.biotype}</span>}
+                          {m.type && <span className="ml-1 text-[9px] text-muted-foreground">{TYPE_LABEL[m.type] || m.type}</span>}
                         </span>
                         <span className="shrink-0 font-mono text-[9px] text-muted-foreground">chr{m.chromosome}:{formatPosition(m.start)}-{formatPosition(m.end)}</span>
                       </button>
