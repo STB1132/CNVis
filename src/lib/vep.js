@@ -19,13 +19,16 @@ const SVTYPE_MAP = {
  * @param {Object} cnv - { chromosome, start, end, type, genome }
  * @returns {Promise<Array>} array de consecuencias VEP
  */
-export async function annotateCNVWithVEP(cnv) {
+export function buildVepUrl(cnv) {
   const genome = cnv.genome || 'GRCh38';
   const server = SERVERS[genome] || SERVERS.GRCh38;
   const svtype = SVTYPE_MAP[cnv.type] || 'CNV';
-
   const region = `${cnv.chromosome}:${cnv.start}-${cnv.end}:1`;
-  const url = `${server}/vep/human/region/${region}/${svtype}?content-type=application/json`;
+  return `${server}/vep/human/region/${region}/${svtype}?content-type=application/json`;
+}
+
+export async function annotateCNVWithVEP(cnv) {
+  const url = buildVepUrl(cnv);
 
   const response = await fetch(url, {
     headers: { Accept: 'application/json' },

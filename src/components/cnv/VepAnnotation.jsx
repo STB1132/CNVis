@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Loader2, FlaskConical, AlertCircle, ChevronDown } from 'lucide-react';
-import { annotateCNVWithVEP } from '@/lib/vep';
+import { annotateCNVWithVEP, buildVepUrl } from '@/lib/vep';
 
 function ConsequenceBadge({ impact }) {
   const styles = {
@@ -53,7 +53,17 @@ export default function VepAnnotation({ variant }) {
             Run VEP
           </button>
         )}
-        {loading && <Loader2 size={14} className="animate-spin text-muted-foreground" />}
+        {loading && (
+          <div className="flex flex-col gap-1.5">
+            <div className="flex items-center gap-1.5">
+              <Loader2 size={14} className="animate-spin text-muted-foreground" />
+              <span className="text-[10px] text-muted-foreground">Querying Ensembl VEP…</span>
+            </div>
+            <code className="block max-w-full overflow-x-auto rounded bg-background px-2 py-1 font-mono text-[9px] text-primary/80">
+              GET {buildVepUrl(variant)}
+            </code>
+          </div>
+        )}
       </div>
 
       {error && (
