@@ -58,8 +58,8 @@ export default function FileFormatGuide() {
               className="flex w-full items-center gap-2 px-2.5 py-1.5 text-left transition hover:bg-muted/50"
             >
               <Icon size={14} className="shrink-0 text-primary" />
-              <span className="text-[11px] font-semibold">{fmt.name}</span>
-              <span className="ml-1 truncate text-[10px] text-muted-foreground">{fmt.description}</span>
+              <span className="shrink-0 text-[11px] font-semibold">{fmt.name}</span>
+              <span className="ml-1 text-[10px] leading-tight text-muted-foreground">{fmt.description}</span>
               <ChevronDown size={13} className={`ml-auto shrink-0 transition-transform ${isOpen ? '' : '-rotate-90'}`} />
             </button>
             {isOpen && (
