@@ -1,6 +1,6 @@
 /**
- * Invoca el endpoint VEP de Ensembl REST API para anotar CNVs.
- * Los CNVs se formatean como variantes estructurales en formato VCF (SVTYPE + END).
+ * Annota CNVs usando el endpoint VEP GET de Ensembl REST API.
+ * Formato: GET /vep/human/region/CHR:START-END:1/SVTYPE
  */
 
 const SERVERS = {
@@ -15,17 +15,8 @@ const SVTYPE_MAP = {
 };
 
 /**
- * @typedef {Object} CNV
- * @property {string} chromosome
- * @property {number} start
- * @property {number} end
- * @property {string} type - 'deletion' | 'duplication' | 'cnv'
- * @property {string} [genome] - 'GRCh38' | 'GRCh37'
- */
-
-/**
  * Llama al endpoint VEP de Ensembl para un CNV.
- * @param {CNV} cnv
+ * @param {Object} cnv - { chromosome, start, end, type, genome }
  * @returns {Promise<Array>} array de consecuencias VEP
  */
 export async function annotateCNVWithVEP(cnv) {
@@ -33,17 +24,11 @@ export async function annotateCNVWithVEP(cnv) {
   const server = SERVERS[genome] || SERVERS.GRCh38;
   const svtype = SVTYPE_MAP[cnv.type] || 'CNV';
 
-  // VCF-like format: CHROM POS ID REF ALT QUAL FILTER INFO
-  // For SVs: ALT = <SVTYPE>, INFO contains SVTYPE and END
-  const variant = `${cnv.chromosome} ${cnv.start} . T <${svtype}> . . SVTYPE=${svtype};END=${cnv.end}`;
+  const region = `${cnv.chromosome}:${cnv.start}-${cnv.end}:1`;
+  const url = `${server}/vep/human/region/${region}/${svtype}?content-type=application/json`;
 
-  const response = await fetch(`${server}/vep/human/region`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Accept: 'application/json',
-    },
-    body: JSON.stringify({ variants: [variant] }),
+  const response = await fetch(url, {
+    headers: { Accept: 'application/json' },
   });
 
   if (!response.ok) {
@@ -52,6 +37,5 @@ export async function annotateCNVWithVEP(cnv) {
   }
 
   const data = await response.json();
-  // The API returns an array of result objects, one per variant
   return Array.isArray(data) ? data : [data];
 }
