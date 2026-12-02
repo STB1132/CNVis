@@ -1,8 +1,6 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import { Trash2, Loader2, Download } from 'lucide-react';
-import { base44 } from '@/api/base44Client';
-import { generateHandle } from '@/lib/handle';
 import AppHeader from '@/components/cnv/AppHeader';
 import Hero from '@/components/cnv/Hero';
 import InputPanel from '@/components/cnv/InputPanel';
@@ -13,16 +11,12 @@ import VariantDetails from '@/components/cnv/VariantDetails';
 import TrackSidebar from '@/components/cnv/TrackSidebar';
 import { OFFICIAL_TRACKS } from '@/lib/officialTracks';
 import { exportVariantsToCsv } from '@/lib/cnv';
+import { loadLocalWorkspace, saveLocalWorkspace } from '@/lib/localWorkspace';
+import { toast } from '@/components/ui/use-toast';
 
 const panel = { hidden: { opacity: 0, y: 12 }, show: i => ({ opacity: 1, y: 0, transition: { duration: 0.25, ease: [0.22, 1, 0.36, 1], delay: 0.05 + i * 0.03 } }) };
 const TRACK_COLORS = ['bg-chart-2', 'bg-chart-4', 'bg-chart-5', 'bg-chart-3', 'bg-chart-1'];
 const MAX_VISIBLE = 5;
-
-const parseAnn = s => { try { return JSON.parse(s || '{}'); } catch { return {}; } };
-const toRecord = v => ({ chromosome: v.chromosome, start: v.start, end: v.end, type: v.type, label: v.label || '', source: v.source || '', genome: v.genome || 'GRCh38', annotations: JSON.stringify(v.annotations || {}) });
-const toVariant = r => ({ id: r.id, chromosome: r.chromosome, start: r.start, end: r.end, type: r.type, label: r.label, source: r.source, genome: r.genome || 'GRCh38', annotations: parseAnn(r.annotations) });
-const toTrackRecord = t => ({ name: t.name, color: t.color, items: t.items });
-const toTrack = r => ({ id: r.id, name: r.name, color: r.color || 'bg-chart-2', items: r.items || [] });
 
 export default function Home() {
   const [genome, setGenome] = useState('GRCh38');
@@ -38,19 +32,36 @@ export default function Home() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    (async () => {
-      try {
-        const me = await base44.auth.me();
-        if (!me?.handle) {
-          try { await base44.auth.updateMe({ handle: generateHandle() }); } catch {}
-        }
-        const [vRecs, tRecs] = await Promise.all([base44.entities.Variant.list('-created_date', 500), base44.entities.Track.list('-created_date', 500)]);
-        setVariants(vRecs.map(toVariant));
-        setTracks(tRecs.map(toTrack));
-      } catch {}
+    try {
+      const workspace = loadLocalWorkspace();
+      setVariants(workspace.variants);
+      setTracks(workspace.tracks);
+    } catch (error) {
+      toast({
+        title: 'Could not load saved browser data',
+        description: error.message,
+        variant: 'destructive',
+      });
+    } finally {
       setLoading(false);
-    })();
+    }
   }, []);
+
+  const saveWorkspace = (nextVariants, nextTracks) => {
+    try {
+      saveLocalWorkspace({ variants: nextVariants, tracks: nextTracks });
+      setVariants(nextVariants);
+      setTracks(nextTracks);
+      return true;
+    } catch (error) {
+      toast({
+        title: 'Could not save to this browser',
+        description: error.message,
+        variant: 'destructive',
+      });
+      return false;
+    }
+  };
 
   const viewVariants = useMemo(() => variants.filter(v => (v.genome || 'GRCh38') === genome), [variants, genome]);
   const trackList = useMemo(() => [
@@ -60,21 +71,38 @@ export default function Home() {
   ], [viewVariants, tracks]);
   const onSelect = useCallback(setSelected, []);
 
-  const addVariants = async rows => {
-    const withGenome = rows.map(r => ({ ...r, genome }));
-    const recs = await base44.entities.Variant.bulkCreate(withGenome.map(toRecord));
-    setVariants(cur => [...cur, ...recs.map(toVariant)]);
-    setSelected(recs.length ? toVariant(recs[0]) : null);
+  const addVariants = rows => {
+    const added = rows.map(row => ({
+      ...row,
+      id: crypto.randomUUID(),
+      genome,
+      annotations: row.annotations || {},
+    }));
+    const nextVariants = [...variants, ...added];
+    if (saveWorkspace(nextVariants, tracks)) {
+      setSelected(added[0] || null);
+    }
   };
-  const clear = async () => { await base44.entities.Variant.deleteMany({}); setVariants([]); setSelected(null); };
-  const addTrack = async (name, items) => {
-    const rec = await base44.entities.Track.create(toTrackRecord({ name, color: TRACK_COLORS[tracks.length % TRACK_COLORS.length], items }));
-    setTracks(t => [...t, toTrack(rec)]);
+  const clear = () => {
+    if (saveWorkspace([], tracks)) {
+      setSelected(null);
+    }
   };
-  const removeTrack = async id => { await base44.entities.Track.delete(id); setTracks(t => t.filter(x => x.id !== id)); };
+  const addTrack = (name, items) => {
+    const track = {
+      id: crypto.randomUUID(),
+      name,
+      color: TRACK_COLORS[tracks.length % TRACK_COLORS.length],
+      items,
+    };
+    saveWorkspace(variants, [...tracks, track]);
+  };
+  const removeTrack = id => {
+    saveWorkspace(variants, tracks.filter(track => track.id !== id));
+  };
 
   if (loading) {
-    return <div className="flex min-h-screen items-center justify-center"><div className="flex flex-col items-center gap-3 text-muted-foreground"><Loader2 className="h-7 w-7 animate-spin text-primary" /><p className="text-sm">Loading your personal space…</p></div></div>;
+    return <div className="flex min-h-screen items-center justify-center"><div className="flex flex-col items-center gap-3 text-muted-foreground"><Loader2 className="h-7 w-7 animate-spin text-primary" /><p className="text-sm">Loading saved data…</p></div></div>;
   }
 
   return (
