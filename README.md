@@ -1,10 +1,9 @@
-# CNV Explorer
+# CNV Visualier
 
-CNV Explorer is a browser-only React app. Variants and custom tracks are saved in
-the current browser's local storage. There is no account, sync, or backend;
-clearing browser data or switching browsers/devices removes or will not include
-those saved items. Data is stored unencrypted in the browser, so avoid using a
-shared device. Previously saved Base44 data is not automatically imported.
+
+This app is deployed with netlyfi: https://cnvis.netlify.app/ 
+
+Bear in mind, CNVis is a browser-only React app. Variants and custom tracks are saved in the current browser's local storage (next versions might contain a firebase backend). There is no account, sync, or backend; Clearing browser and you'll lost everythin include those saved items. Puf. 
 
 ## Run locally
 
@@ -15,18 +14,5 @@ npm install
 npm run dev
 ```
 
-Open the local URL printed by Vite. Create a production build with:
 
-```bash
-npm run build
-```
 
-## Deploy with Netlify
-
-Import the GitHub repository in Netlify and set:
-
-- Build command: `npm run build`
-- Publish directory: `dist`
-
-Netlify will build and publish each push to the connected branch. No backend or
-environment variables are required for browser-only storage.
